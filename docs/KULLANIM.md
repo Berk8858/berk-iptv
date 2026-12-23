@@ -67,7 +67,7 @@ kullanımı, HLS oynatma + header desteği, DASH (`.mpd`) desteği.
 
 ## 3. Kurulum (zip dosyasından)
 
-Eklenti tek bir zip dosyasıyla kurulur: `plugin.video.berkiptv-1.1.0.zip`. Bu dosyayı
+Eklenti tek bir zip dosyasıyla kurulur: `plugin.video.berkiptv-1.2.0.zip`. Bu dosyayı
 [Releases](../../releases) sayfasından indirebilirsiniz. (Geliştiriciyseniz repo kökünde
 `./build.sh` çalıştırarak `dist/` klasöründe yeniden üretebilirsiniz.)
 
@@ -84,7 +84,7 @@ yeterlidir:
 
 ### 3.2 Zip dosyasını yükleme
 
-1. `plugin.video.berkiptv-1.1.0.zip` dosyasını cihazın Kodi'nin erişebileceği bir konumuna indirin.
+1. `plugin.video.berkiptv-1.2.0.zip` dosyasını cihazın Kodi'nin erişebileceği bir konumuna indirin.
 2. Kodi ana ekranından **Eklentiler (Add-ons)** bölümüne gidin.
 3. Sol üstteki **Aç (Open)** / kutu simgesine basıp **Zip dosyasından yükle (Install from zip file)**
    seçeneğini seçin.
@@ -251,19 +251,51 @@ tuşlarını, geri dönmek için **Back** tuşunu kullanın.
 
 ## 7. Gruplar
 
-**Gruplar** kartı, M3U dosyalarındaki `group-title` değerlerine göre oluşturulmuş grupları ve
-her gruptaki kanal sayısını listeler:
+**Gruplar** kartı üç bölüm sunar: **İçerik Türleri**, **Ülkeler** ve **Kaynak Grupları (M3U)**.
 
-![Gruplar](screenshots/08-gruplar.jpg)
+### 7.1 İçerik Türleri (Haber, Spor, Belgesel…)
 
-Bir gruba girip OK dediğinizde o grubun kanalları aynı kanal listesi düzeniyle açılır:
+M3U dosyalarındaki `group-title` değerleri içerik türüdür; `;` ile birden fazla tür
+olabilir (`Entertainment;Family;General`). Eklenti bunları ayırır ve Türkçeleştirir:
+`News→Haber`, `Sports→Spor`, `Documentary→Belgesel`, `Movies→Sinema`, `Kids→Çocuk`,
+`Music→Müzik`, `Religious→Dini`, `General→Genel`, `Undefined→Belirtilmemiş`,
+`Education→Eğitim`, `Culture→Kültür`, `Series→Dizi`, `Comedy→Komedi`,
+`Animation→Animasyon`, `Lifestyle→Yaşam`, `Classic→Klasik`, `Business→Ekonomi`,
+`Shop→Alışveriş` ve daha fazlası.
 
-![Haber grubu kanalları](screenshots/09-grup-kanallari.jpg)
+**Gruplar → İçerik Türleri** ekranında her tür ve kanal sayısı listelenir (ör. `Haber (1088)`,
+`Spor (547)`, `Belgesel (238)`). Bir türe girince başlık **Tür: Haber** olur ve yalnız o
+türdeki kanallar listelenir; kanal geçişi (Yukarı/Aşağı), playlist ve OSD listesi bu filtre
+içinde kalır.
 
-- Grup adı olmayan kanallar **Diğer** grubunda toplanır.
+### 7.2 Ülkeler (Türkiye, ABD, Almanya…)
+
+Ülke kodu iki kaynaktan bulunur: M3U'daki `tvg-country` alanı (ör. `TR`) veya `tvg-id` son
+eki (`Kanal.tr@HD` → `tr`). ~100 ülke kodu Türkçe adla gösterilir (Türkiye, ABD, Almanya,
+Birleşik Krallık…); tanınmayan kodlar büyük harfle yazılır. Ülke bilgisi olmayan kanallar
+**Ülkesi belirtilmemiş** satırında toplanır.
+
+**Gruplar → Ülkeler** ekranında ülkeler ve kanal sayıları listelenir; bir ülkeye girince
+başlık **Ülke: Türkiye** olur, yalnız o ülkenin kanalları gösterilir.
+
+### 7.3 Kaynak Grupları (M3U)
+
+M3U'daki ham `group-title` değerleri (Türkçe adla) ve kanal sayıları bu kartta listelenir.
+Grup adı olmayan kanallar **Diğer** grubundadır.
+
+### 7.4 Ortak davranış
+
+- Kanal bilgi satırı artık Türkçe içerik türünü ve ülke adını gösterir
+  (`Haber · #1 · Türkçe · ...` gibi).
+- **Kanal Ara** araması Türkçe kategori ve ülke adlarıyla da eşleşir (ör. `haber`,
+  `belgesel`, `türkiye`).
 - Gruplar Türkçe alfabetik sırayla gösterilir.
 - Aynı kanal adı/grup farklı kaynaklarda varsa ikisi de listede görünür; bilgi satırındaki
   kaynak adı hangisi olduğunu belirtir.
+- **iptv-org** gibi büyük listelerde (`iptv/index.m3u`, 11.000+ kanal) içerik türleri ve
+  ülkeler otomatik olarak bu ekranlarda oluşur.
+
+![Gruplar (önceki demo görünümü; v1.2.0'da kartlar: İçerik Türleri / Ülkeler / Kaynak Grupları)](screenshots/08-gruplar.jpg)
 
 ---
 
@@ -408,7 +440,9 @@ kullanıcı keymap'i kuramaz).
 
 ### 13.1 Keymap dosyasını kurma (bir kere)
 
-Dosya eklentinin içinde hazır: `plugin.video.berkiptv/resources/keymaps/berk-iptv.xml`.
+**En kolay yol:** Berk IPTV ana menüsündeki **Yayın Kısayolları** kartı → **Kısayolları Kur / Güncelle** (dosyayı Kodi profilinizdeki `keymaps` klasörüne eklenti kendisi kopyalar; ardından Kodi'yi yeniden başlatın). Aynı kartta tuşların listesi ve "Kısayolları Kaldır" da vardır.
+
+Elle kurmak isterseniz dosya eklentinin içinde hazır: `plugin.video.berkiptv/resources/keymaps/berk-iptv.xml`.
 GitHub'dan doğrudan da indirebilirsiniz:
 `https://raw.githubusercontent.com/Berk8858/berk-iptv/main/plugin.video.berkiptv/resources/keymaps/berk-iptv.xml`
 

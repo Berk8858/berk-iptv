@@ -10,7 +10,7 @@ cihazınızda kalır.
 ![Berk IPTV ana menü](docs/screenshots/03-ana-menu.jpg)
 
 - **Kurulum ve kullanım kılavuzu (ekran görüntülü, ayrıntılı):** [`docs/KULLANIM.md`](docs/KULLANIM.md)
-- **İndirilebilir paket:** [Releases](../../releases) sayfasındaki `plugin.video.berkiptv-1.1.0.zip`
+- **İndirilebilir paket:** [Releases](../../releases) sayfasındaki `plugin.video.berkiptv-1.2.0.zip`
   (geliştirici paketi `./build.sh` ile de oluşturabilir)
 - **Lisans:** GPL-2.0-or-later (`LICENSE.txt`)
 
@@ -28,7 +28,10 @@ cihazınızda kalır.
   (`http-user-agent`, `http-referrer`).
 - **Kanal listesi:** kanal logoları, bilgi satırı (`grup · #no · dil · açıklama · kaynak`),
   sabit kanal kimlikleri (URL değişse de favori/son kaybolmaz).
-- **Gruplar:** M3U `group-title` değerlerine göre gruplar ve kanal sayıları.
+- **Gruplar (3 bölüm):** **İçerik Türleri** (Haber, Spor, Belgesel, Genel, Çocuk, Müzik,
+  Sinema…; M3U `group-title` değerleri `;` ile çoklu olabilir ve Türkçeleştirilir),
+  **Ülkeler** (`tvg-country` veya `tvg-id` son eki: `Kanal.tr@HD` → Türkiye; ~100 ülke adı
+  Türkçe) ve **Kaynak Grupları** (ham M3U grupları). iptv-org listeleriyle uyumlu.
 - **Arama:** tüm kaynaklarda ad/açıklama/grup içinde Türkçe büyük-küçük harf uyumlu arama.
 - **Favoriler:** OK tuşuyla ekle/çıkar ekranı, favori listesi, listede `★` işareti.
 - **Son izlenenler:** son 12 kanal; listede izlendi/ilerleme işaretleri.
@@ -60,7 +63,7 @@ alınmıştır. Gerçek kanal, gerçek yayın adresi, kullanıcı adı veya şif
 | **İlk açılış** — kaynak yokken ana menü ve `Yardım / İlk Kaynak` kartı<br>![İlk açılış](docs/screenshots/01-ilk-acilis.jpg) | **Yardım / İlk Kaynak** — kısa başlangıç rehberi<br>![Yardım](docs/screenshots/02-yardim.jpg) |
 | **Ana menü** — kaynaklar ekli, favori ve son izlenen sayaçları<br>![Ana menü](docs/screenshots/03-ana-menu.jpg) | **Kaynak ekle — adres** — M3U adresi girişi (protokol otomatik eklenir)<br>![Kaynak adresi](docs/screenshots/04-kaynak-ekle-url.jpg) |
 | **Kaynak ekle — ad** — boş bırakılırsa otomatik ad<br>![Kaynak adı](docs/screenshots/05-kaynak-ekle-ad.jpg) | **Kaynak ekle — kullanıcı** — isteğe bağlı Basic Auth (gerekirse şifre sorulur)<br>![Kullanıcı adı](docs/screenshots/06-kaynak-ekle-kullanici.jpg) |
-| **Tüm Kanallar** — logolar, favori `★`, izlendi `✓` ve medya bilgisi<br>![Tüm Kanallar](docs/screenshots/07-tum-kanallar.jpg) | **Gruplar** — grup adı ve kanal sayısı<br>![Gruplar](docs/screenshots/08-gruplar.jpg) |
+| **Tüm Kanallar** — logolar, favori `★`, izlendi `✓` ve medya bilgisi<br>![Tüm Kanallar](docs/screenshots/07-tum-kanallar.jpg) | **Gruplar** — v1.2.0’da İçerik Türleri / Ülkeler / Kaynak Grupları kartları (görsel önceki demo)<br>![Gruplar](docs/screenshots/08-gruplar.jpg) |
 | **Grup içi** — `Haber` grubunun kanalları<br>![Haber grubu](docs/screenshots/09-grup-kanallari.jpg) | **Kanal Ara** — tüm kaynaklarda arama girdisi<br>![Arama](docs/screenshots/10-arama-dialog.jpg) |
 | **Arama sonucu** — `tv` için 5 sonuç<br>![Arama sonucu](docs/screenshots/11-arama-sonucu.jpg) | **Oynatma** — HLS yayını ve Kodi OSD (kanal adı, süre, kumanda)<br>![Oynatma](docs/screenshots/12-oynatma.jpg) |
 | **Favorileri Yönet** — OK ile favori ekle/çıkar<br>![Favorileri Yönet](docs/screenshots/13-favorileri-yonet.jpg) | **Favoriler** — yalnız favori kanallar, `★` ile<br>![Favoriler](docs/screenshots/14-favoriler.jpg) |
@@ -78,7 +81,7 @@ alınmıştır. Gerçek kanal, gerçek yayın adresi, kullanıcı adı veya şif
 1. **Unknown sources / Bilinmeyen kaynakları** açın:
    Kodi → **Ayarlar → Eklentiler → Bilinmeyen kaynaklar** (Kodi 19'da
    **Ayarlar → Sistem → Eklentiler → Bilinmeyen kaynaklar**) ve onay uyarısını kabul edin.
-2. `plugin.video.berkiptv-1.1.0.zip` dosyasını indirin (Releases sayfasından veya repo
+2. `plugin.video.berkiptv-1.2.0.zip` dosyasını indirin (Releases sayfasından veya repo
    kökünde `./build.sh` çalıştırıp `dist/` klasöründen).
 3. Kodi ana ekranı → **Eklentiler (Add-ons) → Zip dosyasından yükle (Install from zip file)**
    → zip dosyasını seçin. Sağ üstte "Berk IPTV eklentisi kuruldu" bildirimi çıkar.
@@ -248,7 +251,7 @@ varlığı içermez.
 
 **Berk IPTV** is a standalone IPTV player add-on for **Kodi 19+ (Python 3)**. It reads
 M3U/M3U8 playlists that you add yourself (HTTP/HTTPS or local file, optional Basic Auth),
-with channel logos, groups, search, favorites, recently watched channels, source management,
+with channel logos, groups (Turkish content categories, countries and raw M3U groups), search, favorites, recently watched channels, source management,
 5-minute cache with stale fallback, and HLS playback with headers (DASH via InputStream
 Adaptive). An optional `keymap` adds an in-player channel list and zapping (Up/Down), plus a
 **Spectrum** bandwidth panel (live rate, average/peak, 20 s graph; `/proc/net/dev` on
@@ -257,7 +260,7 @@ streams, playlists or credentials** and uses **no telemetry**. Only use sources 
 legally allowed to access.
 
 **Install:** enable *Unknown sources* in Kodi settings → **Add-ons → Install from zip file**
-→ select `plugin.video.berkiptv-1.1.0.zip` → open **Add-ons → Video add-ons → Berk IPTV**.
+→ select `plugin.video.berkiptv-1.2.0.zip` → open **Add-ons → Video add-ons → Berk IPTV**.
 Optional in-player shortcuts: copy `plugin.video.berkiptv/resources/keymaps/berk-iptv.xml`
 to `userdata/keymaps/`.
 

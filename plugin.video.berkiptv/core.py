@@ -144,7 +144,7 @@ def parse_m3u(text, source_id, source_url=""):
             info_parts.append(country)
         if desc:
             info_parts.append(desc)
-        channels.append({
+        kanal = {
             "id": kid,
             "ad": name,
             "url": url,
@@ -158,7 +158,9 @@ def parse_m3u(text, source_id, source_url=""):
             "bilgi": " \u00b7 ".join(info_parts),
             "headers": dict(headers),
             "kaynak": source_id,
-        })
+        }
+        kanal["ulke_kodu"] = ulke_kodu(kanal)
+        channels.append(kanal)
         attrs = {}
         title = ""
         group_extra = ""
@@ -167,23 +169,35 @@ def parse_m3u(text, source_id, source_url=""):
 
 
 def group_counts(channels):
+    """M3U group-title degerlerini (; ile coklu olabilir) sayar."""
     counts = {}
     for ch in channels:
-        g = (ch.get("grup") or "").strip() or "Di\u011fer"
-        counts[g] = counts.get(g, 0) + 1
+        for g in kategoriler(ch.get("grup")) or ["Di\u011fer"]:
+            counts[g] = counts.get(g, 0) + 1
     return [{"grup": g, "adet": counts[g]} for g in sorted(counts, key=tr_lower)]
 
 
-def filter_channels(channels, group="", query=""):
+def filter_channels(channels, group="", query="", country="", category=""):
     result = channels
     if group:
         result = [c for c in result if ((c.get("grup") or "").strip() or "Di\u011fer") == group]
+    if country:
+        ck = country.strip().lower()
+        if ck == "yok":
+            result = [c for c in result if not ulke_kodu(c)]
+        else:
+            result = [c for c in result if ulke_kodu(c) == ck]
+    if category:
+        ck = category.strip().lower()
+        result = [c for c in result if any(x.lower() == ck for x in kategoriler(c.get("grup")))]
     if query:
         q = tr_lower(query.strip())
         if q:
             result = [c for c in result if q in tr_lower(c.get("ad") or "")
                       or q in tr_lower(c.get("bilgi") or "")
-                      or q in tr_lower(c.get("grup") or "")]
+                      or q in tr_lower(c.get("grup") or "")
+                      or q in tr_lower(kategori_goster(c.get("grup")))
+                      or q in tr_lower(ULKE_TR.get(ulke_kodu(c), ""))]
     return result
 
 
@@ -354,6 +368,135 @@ def state_favorite_toggle(state, kid):
     fav.append(kid)
     state["favoriler"] = fav
     return True
+
+
+# ---------------------------------------------------------------------------
+# Icerik turu (kategori) ve ulke filtreleri
+# ---------------------------------------------------------------------------
+KATEGORI_TR = {
+    "general": "Genel", "undefined": "Belirtilmemiş", "other": "Diğer",
+    "uncategorized": "Diğer", "news": "Haber", "sports": "Spor", "sport": "Spor",
+    "documentary": "Belgesel", "movies": "Sinema", "movie": "Sinema", "film": "Sinema",
+    "cinema": "Sinema", "series": "Dizi", "kids": "Çocuk", "children": "Çocuk",
+    "music": "Müzik", "entertainment": "Eğlence", "religious": "Dini",
+    "culture": "Kültür", "education": "Eğitim", "legislative": "Yasama",
+    "comedy": "Komedi", "animation": "Animasyon", "lifestyle": "Yaşam",
+    "classic": "Klasik", "business": "Ekonomi", "shop": "Alışveriş",
+    "shopping": "Alışveriş", "family": "Aile", "science": "Bilim", "travel": "Gezi",
+    "food": "Yemek", "cooking": "Yemek", "auto": "Otomobil", "outdoor": "Doğa",
+    "nature": "Doğa", "weather": "Hava", "health": "Sağlık", "history": "Tarih",
+    "politics": "Siyaset", "public": "Kamu", "relax": "Rahatlama",
+    "society": "Toplum", "talk": "Sohbet", "tech": "Teknoloji",
+    "technology": "Teknoloji", "diy": "Kendin Yap", "garden": "Bahçe", "golf": "Golf",
+    "fishing": "Balıkçılık", "auction": "Açık Artırma", "local": "Yerel",
+    "military": "Askeri", "adult": "Yetişkin", "xxx": "Yetişkin",
+}
+
+ULKE_TR = {
+    "tr": "Türkiye", "us": "ABD", "gb": "Birleşik Krallık", "de": "Almanya",
+    "fr": "Fransa", "it": "İtalya", "es": "İspanya", "pt": "Portekiz",
+    "nl": "Hollanda", "be": "Belçika", "lu": "Lüksemburg", "ch": "İsviçre",
+    "at": "Avusturya", "se": "İsveç", "no": "Norveç", "dk": "Danimarka",
+    "fi": "Finlandiya", "is": "İzlanda", "ie": "İrlanda", "pl": "Polonya",
+    "cz": "Çekya", "sk": "Slovakya", "hu": "Macaristan", "ro": "Romanya",
+    "bg": "Bulgaristan", "gr": "Yunanistan", "cy": "Kıbrıs", "rs": "Sırbistan",
+    "hr": "Hırvatistan", "si": "Slovenya", "ba": "Bosna-Hersek", "mk": "Kuzey Makedonya",
+    "me": "Karadağ", "al": "Arnavutluk", "xk": "Kosova", "lt": "Litvanya",
+    "lv": "Letonya", "ee": "Estonya", "by": "Belarus", "ua": "Ukrayna",
+    "ru": "Rusya", "md": "Moldova", "ge": "Gürcistan", "am": "Ermenistan",
+    "az": "Azerbaycan", "kz": "Kazakistan", "uz": "Özbekistan", "tm": "Türkmenistan",
+    "kg": "Kırgızistan", "tj": "Tacikistan", "mn": "Moğolistan", "ir": "İran",
+    "iq": "Irak", "sy": "Suriye", "lb": "Lübnan", "il": "İsrail",
+    "jo": "Ürdün", "sa": "Suudi Arabistan", "ae": "BAE", "qa": "Katar",
+    "kw": "Kuveyt", "bh": "Bahreyn", "om": "Umman", "ye": "Yemen",
+    "eg": "Mısır", "ma": "Fas", "dz": "Cezayir", "tn": "Tunus",
+    "ly": "Libya", "sd": "Sudan", "et": "Etiyopya", "ke": "Kenya",
+    "ng": "Nijerya", "gh": "Gana", "za": "Güney Afrika", "sn": "Senegal",
+    "tz": "Tanzanya", "ug": "Uganda", "zw": "Zimbabve", "cm": "Kamerun",
+    "ca": "Kanada", "mx": "Meksika", "br": "Brezilya", "ar": "Arjantin",
+    "cl": "Şili", "co": "Kolombiya", "pe": "Peru", "ve": "Venezuela",
+    "ec": "Ekvador", "bo": "Bolivya", "py": "Paraguay", "uy": "Uruguay",
+    "cu": "Küba", "do": "Dominik Cumhuriyeti", "pr": "Porto Riko", "cr": "Kosta Rika",
+    "pa": "Panama", "gt": "Guatemala", "in": "Hindistan", "pk": "Pakistan",
+    "bd": "Bangladeş", "lk": "Sri Lanka", "np": "Nepal", "cn": "Çin",
+    "jp": "Japonya", "kr": "Güney Kore", "kp": "Kuzey Kore", "tw": "Tayvan",
+    "hk": "Hong Kong", "mo": "Makao", "th": "Tayland", "vn": "Vietnam",
+    "ph": "Filipinler", "id": "Endonezya", "my": "Malezya", "sg": "Singapur",
+    "mm": "Myanmar", "kh": "Kamboçya", "la": "Laos", "au": "Avustralya",
+    "nz": "Yeni Zelanda", "fj": "Fiji", "ps": "Filistin", "af": "Afganistan",
+    "al": "Arnavutluk", "dz": "Cezayir", "ao": "Angola", "bz": "Belize",
+    "bm": "Bermuda", "bt": "Butan", "bn": "Brunei", "kh": "Kamboçya",
+    "mv": "Maldivler", "mt": "Malta", "mc": "Monako", "na": "Namibya",
+    "mz": "Mozambik", "rw": "Ruanda", "zm": "Zambiya", "ci": "Fildişi Sahili",
+    "mh": "Marshall Adaları", "ws": "Samoa", "to": "Tonga", "vu": "Vanuatu",
+}
+
+
+def kategoriler(grup):
+    """group-title degerini ';' ile parcalara ayirir (iptv-org coklu kategori)."""
+    return [x.strip() for x in (grup or "").split(";") if x.strip()]
+
+
+def kategori_ad(k):
+    k = (k or "").strip()
+    return KATEGORI_TR.get(k.lower(), k)
+
+
+def kategori_goster(grup):
+    parca = [kategori_ad(x) for x in kategoriler(grup)]
+    return "; ".join(parca)
+
+
+def ulke_ad(kod):
+    kod = (kod or "").strip().lower()
+    if not kod:
+        return "Ülkesi belirtilmemiş"
+    return ULKE_TR.get(kod, kod.upper())
+
+
+def ulke_goster(kod):
+    return ulke_ad(kod)
+
+
+def ulke_kodu(kanal):
+    """Kanalın ülke kodunu döndürür: tvg-country (TR) veya tvg-id son eki (Kanal.tr@HD)."""
+    ulke = (kanal.get("ulke") or "").strip()
+    kod = ""
+    if ulke:
+        if len(ulke) == 2 and ulke.isalpha():
+            kod = ulke.lower()
+        else:
+            for k, ad in ULKE_TR.items():
+                if tr_lower(ad) == tr_lower(ulke) or k == ulke.lower():
+                    kod = k
+                    break
+    if not kod:
+        tid = (kanal.get("tvg_id") or "").strip()
+        if "@" in tid:
+            tid = tid.split("@", 1)[0]
+        if "." in tid:
+            son = tid.rsplit(".", 1)[-1].strip().lower()
+            if len(son) == 2 and son.isalpha():
+                kod = son
+    return kod
+
+
+def kategori_counts(channels):
+    counts = {}
+    for ch in channels:
+        for g in kategoriler(ch.get("grup")) or ["Undefined"]:
+            counts[g] = counts.get(g, 0) + 1
+    return [{"tur": g, "adet": counts[g]}
+            for g in sorted(counts, key=lambda x: tr_lower(kategori_ad(x)))]
+
+
+def ulke_counts(channels):
+    counts = {}
+    for ch in channels:
+        kod = ulke_kodu(ch)
+        counts[kod] = counts.get(kod, 0) + 1
+    return [{"kod": k, "adet": counts[k]}
+            for k in sorted(counts, key=lambda x: (x == "", tr_lower(ulke_ad(x) if x else "")))]
 
 
 # ---------------------------------------------------------------------------

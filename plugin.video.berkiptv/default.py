@@ -223,11 +223,43 @@ def clear_source_cache(source_id):
 # Gorunum yardimcilari
 # ---------------------------------------------------------------------------
 def channel_display(ch, show_source=False):
+    """Kanal bilgi satırı: Türkçe içerik türü, #no, dil/ülke, açıklama, kaynak."""
     ad = ch.get("ad") or "Kanal"
-    bilgi = (ch.get("bilgi") or "").strip()
+    parca = []
+    grup = (ch.get("grup") or "").strip()
+    if grup:
+        parca.append(core.kategori_goster(grup))
+    no = (ch.get("no") or "").strip()
+    if no:
+        parca.append("#" + no)
+    dil = (ch.get("dil") or "").strip()
+    if dil:
+        parca.append(dil)
+    elif ch.get("ulke"):
+        parca.append(core.ulke_goster(ch.get("ulke")))
+    acik = (ch.get("aciklama") or "").strip()
+    if acik:
+        parca.append(acik)
     if show_source and ch.get("kaynak_ad"):
-        bilgi = (bilgi + " \u00b7 " + ch["kaynak_ad"]) if bilgi else ch["kaynak_ad"]
-    return ad, bilgi
+        parca.append(ch["kaynak_ad"])
+    return ad, " \u00b7 ".join(parca)
+
+
+def context_of(src="", group="", liste="", query="", ulke="", tur=""):
+    ctx = {}
+    if src:
+        ctx["src"] = src
+    if group:
+        ctx["grup"] = group
+    if liste:
+        ctx["liste"] = liste
+    if query:
+        ctx["q"] = query
+    if ulke:
+        ctx["ulke"] = ulke
+    if tur:
+        ctx["tur"] = tur
+    return ctx
 
 
 def make_list_item(ad, bilgi="", logo="", path=None, playable=False, favori=False):
@@ -273,20 +305,7 @@ def add_menu_item(label, params, icon="", folder=True):
     xbmcplugin.addDirectoryItem(HANDLE, build_url(params), li, isFolder=folder)
 
 
-def context_of(src="", group="", liste="", query=""):
-    ctx = {}
-    if src:
-        ctx["src"] = src
-    if group:
-        ctx["grup"] = group
-    if liste:
-        ctx["liste"] = liste
-    if query:
-        ctx["q"] = query
-    return ctx
-
-
-def context_channels(src="", group="", liste="", query=""):
+def context_channels(src="", group="", liste="", query="", ulke="", tur=""):
     """Bağlama göre kanalları aynı sırayla döndürür (playlist ve OSD paneli için)."""
     if liste in ("favori", "son"):
         channels, errors = all_channels()
@@ -307,6 +326,10 @@ def context_channels(src="", group="", liste="", query=""):
         channels, errors = all_channels()
     if group:
         channels = core.filter_channels(channels, group=group)
+    if ulke:
+        channels = core.filter_channels(channels, country=ulke)
+    if tur:
+        channels = core.filter_channels(channels, category=tur)
     if query:
         channels = core.filter_channels(channels, query=query)
     return channels, errors
@@ -336,10 +359,10 @@ def fill_playlist(channels, start_id=""):
         cid = ch.get("id") or ""
         if not cid:
             continue
-        li = make_list_item(ch.get("ad") or "IPTV", ch.get("bilgi") or "",
-                            ch.get("logo") or "", playable=True)
+        ad_p, bilgi_p = channel_display(ch, show_source=True)
+        li = make_list_item(ad_p, bilgi_p, ch.get("logo") or "", playable=True)
         try:
-            li.setInfo("video", {"title": ch.get("ad") or "IPTV", "plot": ch.get("bilgi") or ""})
+            li.setInfo("video", {"title": ad_p, "plot": bilgi_p})
         except Exception:
             pass
         try:
@@ -443,6 +466,8 @@ def menu():
         ("Gruplar", "", "grup.png", {"mode": "groups"}),
         ("Kanal Ara", "", "arama.png", {"mode": "search"}),
         ("Favorileri Y\u00f6net", "", "favori.png", {"mode": "fav_manage"}),
+        ("Yay\u0131n K\u0131sayollar\u0131", "Kanal listesi \u00b7 Spektrum \u00b7 kanal ge\u00e7i\u015fi",
+         "iptv.png", {"mode": "shortcuts"}),
     ]
     for source in sources:
         items.append((source.get("ad") or source.get("id"), source.get("url") or "",
@@ -468,7 +493,110 @@ def do_help():
     redirect()
 
 
-def do_channels(src="", group="", liste="", query=""):
+def keymap_hedef():
+    """Kullanicinin Kodi profilindeki keymap dosyasi (userdata/keymaps)."""
+    try:
+        return os.path.join(xbmcvfs.translatePath("special://profile/keymaps"), "berk-iptv.xml")
+    except Exception:
+        return os.path.join(PROFILE, "keymaps", "berk-iptv.xml")
+
+
+def keymap_kaynak():
+    return os.path.join(ADDON_PATH, "resources", "keymaps", "berk-iptv.xml")
+
+
+def keymap_kurulu():
+    try:
+        return os.path.isfile(keymap_hedef())
+    except Exception:
+        return False
+
+
+def do_shortcuts():
+    """Yayin icin kisayol tuslarini (kanal listesi, kanal gecisi, Spektrum) gosterir/kurar."""
+    kurulu = keymap_kurulu()
+    durum = "Kurulu (yay\u0131nda haz\u0131r)" if kurulu else "Kurulu de\u011fil"
+    items = [
+        ("K\u0131sayollar\u0131 Kur / G\u00fcncelle",
+         "keymap dosyas\u0131n\u0131 Kodi profiline kopyalar", "ekle.png",
+         {"mode": "shortcut_install"}),
+        ("Tu\u015flar ve Kullan\u0131m",
+         "Info/i = kanal listesi \u00b7 K\u0131rm\u0131z\u0131/s = Spektrum \u00b7 Yukar\u0131/A\u015fa\u011f\u0131 = kanal",
+         "iptv.png", {"mode": "shortcut_info"}),
+    ]
+    if kurulu:
+        items.append(("K\u0131sayollar\u0131 Kald\u0131r",
+                      "profile/keymaps/berk-iptv.xml dosyas\u0131n\u0131 siler", "sil.png",
+                      {"mode": "shortcut_remove"}))
+    render_menu_cards(items)
+
+
+def do_shortcut_install():
+    src = keymap_kaynak()
+    dst = keymap_hedef()
+    if not os.path.isfile(src):
+        ok_dialog("K\u0131sayol dosyas\u0131 eklenti i\u00e7inde bulunamad\u0131.")
+        redirect({"mode": "shortcuts"})
+        return
+    try:
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        with open(src, "rb") as f:
+            veri = f.read()
+        with open(dst, "wb") as f:
+            f.write(veri)
+        try:
+            os.chmod(dst, 0o600)
+        except Exception:
+            pass
+        xbmc.executebuiltin("Action(ReloadKeymaps)")
+        notify("Yay\u0131n k\u0131sayollar\u0131 kuruldu: Info/i kanal listesi, K\u0131rm\u0131z\u0131/s Spektrum")
+    except Exception as e:
+        log("shortcut install hata: %s" % e)
+        ok_dialog("K\u0131sayollar kurulamad\u0131:\n%s" % e)
+    redirect({"mode": "shortcuts"})
+
+
+def do_shortcut_remove():
+    dst = keymap_hedef()
+    try:
+        onay = xbmcgui.Dialog().yesno("K\u0131sayollar\u0131 Kald\u0131r",
+                                      "Yay\u0131n i\u00e7i k\u0131sayol tu\u015flar\u0131 (keymap) kald\u0131r\u0131ls\u0131n m\u0131?")
+    except Exception:
+        onay = False
+    if onay:
+        try:
+            if os.path.isfile(dst):
+                os.remove(dst)
+            xbmc.executebuiltin("Action(ReloadKeymaps)")
+            notify("Yay\u0131n k\u0131sayollar\u0131 kald\u0131r\u0131ld\u0131")
+        except Exception as e:
+            log("shortcut remove hata: %s" % e)
+            ok_dialog("K\u0131sayollar kald\u0131r\u0131lamad\u0131:\n%s" % e)
+    redirect({"mode": "shortcuts"})
+
+
+def do_shortcut_info():
+    metin = ("Yay\u0131n s\u0131ras\u0131nda k\u0131sayollar:\n\n"
+             "Kumanda:\n"
+             "  \u2022 Yukar\u0131 / A\u015fa\u011f\u0131: \u00f6nceki / sonraki kanal\n"
+             "  \u2022 Info veya Title: logolu kanal listesi\n"
+             "  \u2022 K\u0131rm\u0131z\u0131 tu\u015f: Spektrum (a\u011f analizi paneli)\n\n"
+             "Klavye:\n"
+             "  \u2022 Yukar\u0131 / A\u015fa\u011f\u0131: \u00f6nceki / sonraki kanal\n"
+             "  \u2022 i: logolu kanal listesi\n"
+             "  \u2022 s: Spektrum (a\u011f analizi paneli)\n\n"
+             "Geri: a\u00e7\u0131k paneli kapat\u0131r, yay\u0131n devam eder.\n\n"
+             "K\u0131sayollar profile/keymaps/berk-iptv.xml dosyas\u0131ndan gelir. "
+             "Kurulu de\u011filse 'K\u0131sayollar\u0131 Kur / G\u00fcncelle' kart\u0131n\u0131 se\u00e7in; "
+             "ard\u0131ndan Kodi'yi yeniden ba\u015flat\u0131n.")
+    try:
+        xbmcgui.Dialog().textviewer("Berk IPTV - Yay\u0131n K\u0131sayollar\u0131", metin)
+    except Exception:
+        ok_dialog(metin)
+    redirect({"mode": "shortcuts"})
+
+
+def do_channels(src="", group="", liste="", query="", ulke="", tur=""):
     state = core.state_load(STATE_PATH)
     ctx = {}
     if liste in ("favori", "son"):
@@ -512,8 +640,16 @@ def do_channels(src="", group="", liste="", query=""):
             return
     if group:
         channels = core.filter_channels(channels, group=group)
-        context = group
+        context = core.kategori_goster(group) or group
         ctx["grup"] = group
+    if ulke:
+        channels = core.filter_channels(channels, country=ulke)
+        context = "Ülke: %s" % (core.ulke_ad(ulke) if ulke != "yok" else "Ülkesi belirtilmemiş")
+        ctx["ulke"] = ulke
+    if tur:
+        channels = core.filter_channels(channels, category=tur)
+        context = "Tür: %s" % (core.kategori_ad(tur) or tur)
+        ctx["tur"] = tur
     if query:
         channels = core.filter_channels(channels, query=query)
         context = "Arama: %s" % query
@@ -521,21 +657,74 @@ def do_channels(src="", group="", liste="", query=""):
     render_channels(channels, show_source=show_source, context_label=context, context=ctx)
 
 
+def _kanal_yok_dialog(errors):
+    msg = "Kanal bulunamadı."
+    if errors:
+        msg += "\n\n" + "\n".join(errors[:3])
+    ok_dialog(msg)
+    xbmcplugin.endOfDirectory(HANDLE, succeeded=False, cacheToDisc=False)
+
+
 def do_groups():
+    """Gruplar ekranı: İçerik Türleri, Ülkeler ve ham M3U grupları."""
     channels, errors = all_channels()
     if not channels:
-        msg = "Kanal bulunamad\u0131."
-        if errors:
-            msg += "\n\n" + "\n".join(errors[:3])
-        ok_dialog(msg)
-        xbmcplugin.endOfDirectory(HANDLE, succeeded=False, cacheToDisc=False)
+        _kanal_yok_dialog(errors)
+        return
+    kats = core.kategori_counts(channels)
+    ulkeler = core.ulke_counts(channels)
+    ulke_sayi = len([u for u in ulkeler if u["kod"]])
+    items = [
+        ("İçerik Türleri", "Haber, Spor, Belgesel… (%d tür)" % len(kats), "grup.png",
+         {"mode": "categories"}),
+        ("Ülkeler", "Türkiye, ABD, Almanya… (%d ülke)" % ulke_sayi, "grup.png",
+         {"mode": "countries"}),
+        ("Kaynak Grupları (M3U)", "Ham group-title listesi (%d)" % len(core.group_counts(channels)),
+         "grup.png", {"mode": "groups_raw"}),
+    ]
+    render_menu_cards(items)
+
+
+def do_groups_raw():
+    channels, errors = all_channels()
+    if not channels:
+        _kanal_yok_dialog(errors)
         return
     groups = core.group_counts(channels)
     items = []
     for g in groups:
-        items.append(("%s (%d)" % (g["grup"], g["adet"]),
-                      "%s grubu \u00b7 %d kanal" % (g["grup"], g["adet"]), "grup.png",
+        goster = core.kategori_goster(g["grup"]) or g["grup"]
+        items.append(("%s (%d)" % (goster, g["adet"]),
+                      "%s grubu \u00b7 %d kanal" % (goster, g["adet"]), "grup.png",
                       {"mode": "channels", "grup": g["grup"]}))
+    render_menu_cards(items)
+
+
+def do_categories():
+    channels, errors = all_channels()
+    if not channels:
+        _kanal_yok_dialog(errors)
+        return
+    items = []
+    for k in core.kategori_counts(channels):
+        ad = core.kategori_ad(k["tur"]) or k["tur"]
+        items.append(("%s (%d)" % (ad, k["adet"]),
+                      "İçerik türü \u00b7 %d kanal" % k["adet"], "grup.png",
+                      {"mode": "channels", "tur": k["tur"]}))
+    render_menu_cards(items)
+
+
+def do_countries():
+    channels, errors = all_channels()
+    if not channels:
+        _kanal_yok_dialog(errors)
+        return
+    items = []
+    for u in core.ulke_counts(channels):
+        ad = core.ulke_ad(u["kod"]) if u["kod"] else "Ülkesi belirtilmemiş"
+        items.append(("%s (%d)" % (ad, u["adet"]),
+                      "Ülke \u00b7 %d kanal" % u["adet"], "grup.png",
+                      {"mode": "channels", "ulke": u["kod"] or "yok"}))
     render_menu_cards(items)
 
 
@@ -632,7 +821,7 @@ def stream_channel(channel, kid):
         li = xbmcgui.ListItem()
         li.setPath(full_url)
     ad = channel.get("ad") or "IPTV"
-    bilgi = channel.get("bilgi") or ""
+    bilgi = channel_display(channel, show_source=True)[1]
     try:
         li.setInfo("video", {"title": ad, "plot": bilgi})
     except Exception:
@@ -666,12 +855,13 @@ def stream_channel(channel, kid):
     xbmcplugin.setResolvedUrl(HANDLE, True, li)
 
 
-def do_play(kid, src="", grup="", liste="", q=""):
+def do_play(kid, src="", grup="", liste="", q="", ulke="", tur=""):
     if not kid:
         xbmcgui.Dialog().notification("Berk IPTV", "Ge\u00e7ersiz kanal", xbmcgui.NOTIFICATION_ERROR, 3000)
         xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
         return
-    channels, errors = context_channels(src=src, group=grup, liste=liste, query=q)
+    channels, errors = context_channels(src=src, group=grup, liste=liste, query=q,
+                                        ulke=ulke, tur=tur)
     channel = next((c for c in channels if c.get("id") == kid), None)
     if channel is None and src:
         source = next((s for s in core.sources_load(SOURCES_PATH) if s.get("id") == src), None)
@@ -981,13 +1171,29 @@ def main():
         do_channels(src=get_param(params, "src", ""),
                     group=get_param(params, "grup", ""),
                     liste=get_param(params, "liste", ""),
-                    query=get_param(params, "q", ""))
+                    query=get_param(params, "q", ""),
+                    ulke=get_param(params, "ulke", ""),
+                    tur=get_param(params, "tur", ""))
     elif mode == "groups":
         do_groups()
+    elif mode == "groups_raw":
+        do_groups_raw()
+    elif mode == "categories":
+        do_categories()
+    elif mode == "countries":
+        do_countries()
     elif mode == "search":
         do_search()
     elif mode == "fav_manage":
         do_fav_manage()
+    elif mode == "shortcuts":
+        do_shortcuts()
+    elif mode == "shortcut_install":
+        do_shortcut_install()
+    elif mode == "shortcut_remove":
+        do_shortcut_remove()
+    elif mode == "shortcut_info":
+        do_shortcut_info()
     elif mode == "fav_toggle":
         do_fav_toggle(get_param(params, "id", ""))
     elif mode == "play":
@@ -995,7 +1201,9 @@ def main():
                 src=get_param(params, "src", ""),
                 grup=get_param(params, "grup", ""),
                 liste=get_param(params, "liste", ""),
-                q=get_param(params, "q", ""))
+                q=get_param(params, "q", ""),
+                ulke=get_param(params, "ulke", ""),
+                tur=get_param(params, "tur", ""))
     elif mode == "stream":
         do_stream(get_param(params, "id", ""))
     elif mode == "zap":

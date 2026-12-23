@@ -138,6 +138,37 @@ class CoreTest(unittest.TestCase):
                          "https://example.com/img/x.png")
         self.assertEqual(core.tr_lower("\u0130STANBUL I\u011fd\u0131r"), "istanbul \u0131\u011fd\u0131r")
 
+    def test_categories_and_countries(self):
+        self.assertEqual(core.kategoriler("Entertainment;Family;General"),
+                         ["Entertainment", "Family", "General"])
+        self.assertEqual(core.kategori_ad("News"), "Haber")
+        self.assertEqual(core.kategori_goster("Movies;Religious"), "Sinema; Dini")
+        self.assertEqual(core.kategori_ad("BilinmeyenTur"), "BilinmeyenTur")
+        self.assertEqual(core.ulke_kodu({"tvg_id": "00sReplay.us@SD", "ulke": ""}), "us")
+        self.assertEqual(core.ulke_kodu({"tvg_id": "x.tr@HD", "ulke": "TR"}), "tr")
+        self.assertEqual(core.ulke_kodu({"tvg_id": "abc", "ulke": "Almanya"}), "de")
+        self.assertEqual(core.ulke_ad("tr"), "Türkiye")
+        self.assertEqual(core.ulke_ad(""), "Ülkesi belirtilmemiş")
+        chans = [
+            {"ad": "A", "grup": "News;General", "tvg_id": "a.us@HD", "ulke": "", "bilgi": ""},
+            {"ad": "B", "grup": "Sports", "tvg_id": "b.tr@HD", "ulke": "", "bilgi": ""},
+            {"ad": "C", "grup": "News", "tvg_id": "c.de@SD", "ulke": "", "bilgi": ""},
+            {"ad": "D", "grup": "", "tvg_id": "d", "ulke": "", "bilgi": ""},
+        ]
+        kats = {k["tur"]: k["adet"] for k in core.kategori_counts(chans)}
+        self.assertEqual(kats["News"], 2)
+        self.assertEqual(kats["General"], 1)
+        self.assertEqual(kats["Undefined"], 1)
+        ulk = {u["kod"]: u["adet"] for u in core.ulke_counts(chans)}
+        self.assertEqual(ulk["us"], 1)
+        self.assertEqual(ulk["tr"], 1)
+        self.assertEqual(ulk[""], 1)
+        self.assertEqual([c["ad"] for c in core.filter_channels(chans, country="us")], ["A"])
+        self.assertEqual([c["ad"] for c in core.filter_channels(chans, country="yok")], ["D"])
+        self.assertEqual({c["ad"] for c in core.filter_channels(chans, category="News")}, {"A", "C"})
+        self.assertEqual({c["ad"] for c in core.filter_channels(chans, query="haber")}, {"A", "C"})
+        self.assertEqual([c["ad"] for c in core.filter_channels(chans, query="türkiye")], ["B"])
+
     def test_playlist_and_spectrum_helpers(self):
         self.assertTrue(core.playlist_ids_match(["a", "b"], ["a", "b"]))
         self.assertFalse(core.playlist_ids_match(["a"], ["a", "b"]))

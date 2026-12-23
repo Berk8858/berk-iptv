@@ -3,6 +3,44 @@
 Bu dosya Berk IPTV'nin sürümleri arasındaki kullanıcıya yönelik değişiklikleri listeler.
 Sürümler `addon.xml` içindeki `version` ile aynıdır.
 
+## 1.2.0 — 2026-12-23
+
+### Gruplar ekranı: İçerik Türleri + Ülkeler + Kaynak Grupları
+
+- **İçerik Türleri (Türkçe):** M3U `group-title` değerleri `;` ile çoklu olabilir
+  (`Entertainment;Family;General`); parçalara ayrılır ve 40+ İngilizce/yerel kategori
+  Türkçeleştirilir: News→Haber, Sports→Spor, Documentary→Belgesel, Movies→Sinema,
+  Kids→Çocuk, Music→Müzik, Religious→Dini, General→Genel, Undefined→Belirtilmemiş,
+  Education→Eğitim, Culture→Kültür, Series→Dizi, Comedy→Komedi, Animation→Animasyon…
+- **Ülkeler:** Ülke kodu `tvg-country` alanından, yoksa `tvg-id` son ekinden çıkarılır
+  (`00sReplay.us@SD` → ABD, `Kanal.tr@HD` → Türkiye); ~100 kod Türkçe ülke adına çevrilir.
+  Ülkesi belirtilmeyenler ayrı bir satırda toplanır.
+- **Kaynak Grupları (M3U):** Ham `group-title` grupları (Türkçe gösterimle) ayrı kartta.
+- Gruplar ekranı artık üç kart: **İçerik Türleri**, **Ülkeler**, **Kaynak Grupları (M3U)**.
+  Karttan seçilince "Tür: Haber" / "Ülke: Türkiye" başlıklı kanal listesi açılır; kanal
+  geçişi, playlist ve OSD listesi aynı filtre bağlamında çalışır (`tur=News`, `ulke=tr`).
+- Kanal bilgi satırı Türkçe içerik türü ve ülke adını gösterir; arama Türkçe kategori/ülke
+  adlarıyla da eşleşir ("haber", "türkiye").
+- iptv-org `iptv/index.m3u` (11.451 kanal) testi: 30 içerik türü, `tvg-id`'den 100+ ülke
+  kodu; Gruplar ekranı ve filtreler gerçek Kodi 21'de doğrulandı.
+- `core.py`: `kategoriler`, `kategori_ad`, `kategori_goster`, `ulke_kodu`, `ulke_ad`,
+  `ulke_goster`, `kategori_counts`, `ulke_counts`; `filter_channels(country=, category=)`;
+  `parse_m3u` kanala `ulke_kodu` ekler. Testler: 17.
+
+## 1.1.1 — 2026-12-23
+
+- **Yayın Kısayolları kartı (eklenti menüsünde görünür):** Berk IPTV ana menüsüne
+  "Yayın Kısayolları" eklendi. Kart: keymap durumu (kurulu/değil), **Kısayolları Kur /
+  Güncelle** (eklenti içindeki `berk-iptv.xml` dosyasını `special://profile/keymaps/`
+  altına kopyalar, `Action(ReloadKeymaps)` dener), **Tuşlar ve Kullanım** (tam metin) ve
+  kuruluysa onaylı **Kısayolları Kaldır**.
+- Tuşlar: Kumanda Yukarı/Aşağı = kanal, Info/Title = logolu kanal listesi, Kırmızı =
+  Spektrum; Klavye oklar = kanal, `i` = kanal listesi, `s` = Spektrum; Geri kapatır.
+- Fedora Flatpak test profilinde eklenti addon.xml'i 1.0.0 kalmıştı (kod 1.1.0 idi) →
+  profil 1.1.1 ile birlikte tamamen güncellendi; keymap klavye ok tuşlarıyla birlikte
+  yenilendi.
+- Testler: 16 (yeni: Kısayolları Kur/Kaldır akışı, keymap kopyalama).
+
 ## 1.1.0 — 2026-12-23
 
 ### Yeni özellikler

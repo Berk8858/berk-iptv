@@ -12,10 +12,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADDON_DIR = os.path.join(ROOT, "plugin.video.berkiptv")
 
 SAMPLE = """#EXTM3U
-#EXTINF:-1 tvg-name="Alpha TV" tvg-logo="https://example.com/a.png" tvg-chno="1" group-title="Haber",Alpha TV
+#EXTINF:-1 tvg-id="alpha.us@HD" tvg-name="Alpha TV" tvg-logo="https://example.com/a.png" tvg-chno="1" group-title="Haber",Alpha TV
 #EXTVLCOPT:http-user-agent=TestAgent/1.0
 https://stream.example.com/alpha.m3u8
-#EXTINF:-1 tvg-name="Beta TV" tvg-chno="2" group-title="Spor",Beta TV
+#EXTINF:-1 tvg-id="beta.tr@HD" tvg-name="Beta TV" tvg-chno="2" group-title="Spor",Beta TV
 https://stream.example.com/beta.m3u8
 """
 
@@ -204,7 +204,14 @@ def build_stubs(profile_dir):
         {"resolved": {"success": success, "li": li}})
 
     xbmcvfs = types.ModuleType("xbmcvfs")
-    xbmcvfs.translatePath = lambda path: path
+
+    def _translate(path):
+        pfx = "special://profile/"
+        if isinstance(path, str) and path.startswith(pfx):
+            return os.path.join(os.path.dirname(profile_dir), path[len(pfx):])
+        return path
+
+    xbmcvfs.translatePath = _translate
     xbmcvfs.File = None
 
     return xbmc, xbmcaddon, xbmcgui, xbmcplugin, xbmcvfs
@@ -290,7 +297,32 @@ class AddonSmokeTest(unittest.TestCase):
         self.xbmcplugin.reset()
         self.addon.do_groups()
         labels = [it["li"].label for it in self.xbmcplugin.state["items"]]
-        self.assertEqual(labels, ["Haber (1)", "Spor (1)"])
+        self.assertEqual(labels, ["İçerik Türleri", "Ülkeler", "Kaynak Grupları (M3U)"])
+        # ham M3U grupları
+        self.xbmcplugin.reset()
+        self.addon.do_groups_raw()
+        self.assertEqual([it["li"].label for it in self.xbmcplugin.state["items"]],
+                         ["Haber (1)", "Spor (1)"])
+        # içerik türleri (Türkçe)
+        self.xbmcplugin.reset()
+        self.addon.do_categories()
+        self.assertEqual([it["li"].label for it in self.xbmcplugin.state["items"]],
+                         ["Haber (1)", "Spor (1)"])
+        # ülkeler (tvg-id'den)
+        self.xbmcplugin.reset()
+        self.addon.do_countries()
+        self.assertEqual([it["li"].label for it in self.xbmcplugin.state["items"]],
+                         ["ABD (1)", "Türkiye (1)"])
+        # içerik türü filtresi + bağlam URL'si
+        self.xbmcplugin.reset()
+        self.addon.do_channels(tur="Spor")
+        self.assertEqual([it["li"].label for it in self.xbmcplugin.state["items"]], ["Beta TV"])
+        self.assertIn("tur=Spor", self.xbmcplugin.state["items"][0]["url"])
+        # ülke filtresi + bağlam URL'si
+        self.xbmcplugin.reset()
+        self.addon.do_channels(ulke="us")
+        self.assertEqual([it["li"].label for it in self.xbmcplugin.state["items"]], ["Alpha TV"])
+        self.assertIn("ulke=us", self.xbmcplugin.state["items"][0]["url"])
         self.xbmcplugin.reset()
         self.addon.do_channels(group="Spor")
         self.assertEqual([it["li"].label for it in self.xbmcplugin.state["items"]], ["Beta TV"])
@@ -441,6 +473,28 @@ class AddonSmokeTest(unittest.TestCase):
             self.assertEqual([c["id"] for c in listed], [k0, k1])
         finally:
             self.addon.all_channels = orig
+
+
+    def test_07_shortcuts_menu(self):
+        self.xbmcplugin.reset()
+        self.addon.do_shortcuts()
+        labels = [it["li"].label for it in self.xbmcplugin.state["items"]]
+        self.assertIn("K\u0131sayollar\u0131 Kur / G\u00fcncelle", labels)
+        self.assertIn("Tu\u015flar ve Kullan\u0131m", labels)
+        self.assertNotIn("K\u0131sayollar\u0131 Kald\u0131r", labels)
+        # kurulum: eklenti icindeki keymap profile kopyalanir
+        dst = os.path.join(os.path.dirname(self.addon.PROFILE), "keymaps", "berk-iptv.xml")
+        self.addon.do_shortcut_install()
+        self.assertTrue(os.path.isfile(dst))
+        self.assertIn("Container.Update", " ".join(self.xbmc.builtins))
+        self.xbmcplugin.reset()
+        self.addon.do_shortcuts()
+        labels = [it["li"].label for it in self.xbmcplugin.state["items"]]
+        self.assertIn("K\u0131sayollar\u0131 Kald\u0131r", labels)
+        # kaldirma onayli
+        FakeDialog.yesnos = [True]
+        self.addon.do_shortcut_remove()
+        self.assertFalse(os.path.isfile(dst))
 
 
 if __name__ == "__main__":
