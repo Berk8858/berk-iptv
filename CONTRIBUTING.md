@@ -35,8 +35,8 @@ lisanslıdır ve kullanıcı geri bildirimleriyle gelişir. Küçük büyük her
 
 ## Geliştirme ortamı
 
-Gerekenler: Python 3.9+ (yalnızca standart kütüphane), `git`, `zip`. Kodi kurulu olması
-gerekmez; testler Kodi API'sini taklit eder.
+Gerekenler: Python 3.10+ (yalnızca standart kütüphane; CI 3.12 ve 3.13 ile çalışır),
+`git`, `zip`. Kodi kurulu olması gerekmez; testler Kodi API'sini taklit eder.
 
 ```bash
 python3 -m unittest discover -s tests -v   # tüm testler
