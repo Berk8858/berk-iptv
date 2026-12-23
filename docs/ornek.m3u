@@ -1,0 +1,12 @@
+#EXTM3U
+# Kurgusal ornek M3U dosyasi - Berk IPTV kullanim kilavuzu icin.
+# Butun adresler bilerek calismaz (RFC 2606 ayrilmis .invalid alani);
+# kendi yasal kaynaginizin adresini "Yeni Kaynak Ekle" ile ekleyin.
+#EXTINF:-1 tvg-id="ornek-haber" tvg-name="Örnek Haber" tvg-logo="https://ornek.invalid/logo/ornek-haber.png" tvg-chno="1" tvg-language="Türkçe" tvg-country="TR" group-title="Haber" tvg-desc="Kurgusal haber kanalı",Örnek Haber
+https://ornek.invalid/yayin/ornek-haber.m3u8
+#EXTINF:-1 tvg-id="ornek-spor" tvg-name="Örnek Spor" tvg-logo="https://ornek.invalid/logo/ornek-spor.png" tvg-chno="2" tvg-language="Türkçe" tvg-country="TR" group-title="Spor" tvg-desc="Kurgusal spor kanalı",Örnek Spor
+#EXTVLCOPT:http-user-agent=OrnekPlayer/1.0
+https://ornek.invalid/yayin/ornek-spor.m3u8
+#EXTINF:-1 tvg-id="ornek-muzik" tvg-name="Örnek Müzik" tvg-logo="https://ornek.invalid/logo/ornek-muzik.png" tvg-chno="3" tvg-language="Türkçe" group-title="Müzik" tvg-desc="Kurgusal müzik kanalı",Örnek Müzik
+#EXTGRP:Müzik
+https://ornek.invalid/yayin/ornek-muzik.m3u8

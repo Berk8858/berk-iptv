@@ -1,0 +1,59 @@
+name: Özellik / istek
+description: Berk IPTV için yeni bir özellik veya iyileştirme önerin
+title: "[İstek] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        İsteklerinizi buraya yazın; uygun olanlar sürümlere eklenir. Birden fazla isteği
+        ayrı kayıtlarda açarsanız daha kolay takip edilir. Lütfen gerçek M3U adresi, şifre
+        veya kişisel bilgi paylaşmayın.
+  - type: dropdown
+    id: alan
+    attributes:
+      label: Hangi alanla ilgili?
+      options:
+        - Oynatma / akış desteği
+        - Kanal listesi / gruplar / sıralama
+        - Arama
+        - Favoriler / son izlenenler
+        - Kaynak yönetimi / ayarlar
+        - EPG / yayın rehberi
+        - Kayıt (DVR)
+        - Arayüz / görünüm / erişilebilirlik
+        - Dokümantasyon / çeviri
+        - Diğer
+    validations:
+      required: true
+  - type: textarea
+    id: istek
+    attributes:
+      label: İstediğiniz özellik nedir?
+      placeholder: "Örn. ... eklenirse ... yapabileceğim."
+    validations:
+      required: true
+  - type: textarea
+    id: gerekce
+    attributes:
+      label: Neden işinize yarar / hangi sorunu çözer?
+    validations:
+      required: true
+  - type: textarea
+    id: nasil
+    attributes:
+      label: Nasıl çalışmasını beklersiniz? (isteğe bağlı)
+      description: Ekran düzeni, tuş davranışı, ayar önerisi, örnek kullanım...
+  - type: textarea
+    id: alternatif
+    attributes:
+      label: Şu an bir geçici çözüm var mı? (isteğe bağlı)
+  - type: checkboxes
+    id: kontrol
+    attributes:
+      label: Kontrol
+      options:
+        - label: Bu istek yalnızca yasal kaynaklarla kullanılabilecek bir özellik/iyileştirme içeriyor.
+          required: true
+        - label: İstekte kişisel bilgi veya gerçek yayın adresi yok.
+          required: true

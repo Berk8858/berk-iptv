@@ -1,0 +1,69 @@
+name: Hata bildirimi
+description: Berk IPTV'de bir sorun, hata veya çökme bildirin
+title: "[Hata] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Teşekkürler! Lütfen **M3U adresi, kullanıcı adı, şifre, IP adresi** gibi kişisel
+        bilgileri paylaşmayın; gerekiyorsa `***` ile maskeleyin.
+  - type: input
+    id: kodi
+    attributes:
+      label: Kodi sürümü
+      placeholder: "örn. 21.3 (Omega) / 20.5 (Nexus) / 19.5 (Matrix)"
+    validations:
+      required: true
+  - type: input
+    id: cihaz
+    attributes:
+      label: Cihaz ve işletim sistemi
+      placeholder: "örn. Android TV (Android 12), Windows 11, Linux, macOS, LibreELEC 12"
+    validations:
+      required: true
+  - type: dropdown
+    id: alan
+    attributes:
+      label: Sorun hangi bölümde?
+      options:
+        - Kurulum / güncelleme
+        - Kaynak ekleme / düzenleme / silme
+        - Kanal listesi / gruplar / arama
+        - Oynatma (yayın açılmıyor / kopuyor / ses yok)
+        - Favoriler / son izlenenler
+        - Arayüz / görünüm / yön tuşları
+        - Diğer
+    validations:
+      required: true
+  - type: textarea
+    id: adimlar
+    attributes:
+      label: Sorunu nasıl tekrarlayabiliriz?
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: davranis
+    attributes:
+      label: Beklenen ve gerçekleşen davranış
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Kodi log (isteğe bağlı)
+      description: "[BerkIPTV] etiketli satırlar ve hata mesajları. Kişisel bilgileri maskeleyin."
+      render: text
+  - type: checkboxes
+    id: kontrol
+    attributes:
+      label: Kontrol
+      options:
+        - label: Paylaştığım içerikte kişisel bilgi (M3U adresi, kullanıcı adı, şifre, IP) yok.
+          required: true
+        - label: Kodi sürümümün 19 veya üzeri olduğunu doğruladım.
+          required: true

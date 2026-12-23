@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.berkiptv" name="Berk IPTV" version="1.0.0" provider-name="Berk IPTV contributors">
+    <requires>
+        <import addon="xbmc.python" version="3.0.0"/>
+    </requires>
+    <extension point="xbmc.python.pluginsource" library="default.py">
+        <provides>video</provides>
+    </extension>
+    <extension point="xbmc.addon.metadata">
+        <platform>all</platform>
+        <summary lang="tr_TR">M3U / IPTV oynatıcı</summary>
+        <summary lang="en_GB">M3U / IPTV player</summary>
+        <description lang="tr_TR">Kendi M3U/M3U8 adreslerinizi ekleyerek IPTV kanallarını logolarıyla izleyin. Favoriler, gruplar, son izlenenler, arama ve kaynak yönetimi içerir.</description>
+        <description lang="en_GB">Add your own M3U/M3U8 playlists and watch IPTV channels with logos. Includes favorites, groups, recent channels, search and source management.</description>
+        <license>GPL-2.0-or-later</license>
+        <assets>
+            <icon>icon.png</icon>
+            <fanart>fanart.jpg</fanart>
+        </assets>
+    </extension>
+</addon>

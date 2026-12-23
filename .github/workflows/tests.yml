@@ -1,0 +1,30 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Compile and test
+        run: |
+          python -m py_compile plugin.video.berkiptv/core.py plugin.video.berkiptv/default.py
+          python -m unittest discover -s tests -v
+      - name: Build add-on zip
+        if: matrix.python-version == '3.12'
+        run: ./build.sh
+      - name: Upload zip artifact
+        if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: plugin.video.berkiptv-zip
+          path: dist/*.zip
