@@ -56,6 +56,56 @@ class FakeListItem(object):
     def setPath(self, path):
         self.path = path
 
+    def getPath(self):
+        return self.path or ""
+
+
+class FakeWindow(object):
+    props = {}
+
+    def __init__(self, *args, **kwargs):
+        pass
+
+    def setProperty(self, key, value):
+        FakeWindow.props[key] = value
+
+    def getProperty(self, key, default=""):
+        return FakeWindow.props.get(key, default)
+
+
+class FakePlayer(object):
+    def __init__(self):
+        self.played = []
+
+    def play(self, item, listitem=None, windowed=False, startpos=-1):
+        self.played.append({"item": item, "listitem": listitem, "startpos": startpos})
+
+
+class FakePlayList(object):
+    def __init__(self):
+        self.items = []
+        self.position = 0
+        self.add_calls = 0
+
+    def clear(self):
+        self.items = []
+        self.position = 0
+
+    def add(self, url, listitem=None, index=-1):
+        self.add_calls += 1
+        item = types.SimpleNamespace(url=url, li=listitem, getPath=lambda u=url: u)
+        if index is None or index < 0 or index >= len(self.items):
+            self.items.append(item)
+        else:
+            self.items.insert(index, item)
+        return True
+
+    def size(self):
+        return len(self.items)
+
+    def __getitem__(self, i):
+        return self.items[i]
+
 
 class FakeDialog(object):
     inputs = []
@@ -120,6 +170,11 @@ def build_stubs(profile_dir):
     xbmc.sleep = lambda ms: None
     xbmc.getCondVisibility = lambda cond: False
     xbmc.getInfoLabel = lambda label: ""
+    xbmc.PLAYLIST_VIDEO = 0
+    xbmc.playlist = FakePlayList()
+    xbmc.player = FakePlayer()
+    xbmc.PlayList = lambda *args, **kwargs: xbmc.playlist
+    xbmc.Player = lambda *args, **kwargs: xbmc.player
 
     xbmcaddon = types.ModuleType("xbmcaddon")
     fake_addon = FakeAddon()
@@ -129,6 +184,7 @@ def build_stubs(profile_dir):
     xbmcgui = types.ModuleType("xbmcgui")
     xbmcgui.ListItem = FakeListItem
     xbmcgui.Dialog = FakeDialog
+    xbmcgui.Window = FakeWindow
     xbmcgui.NOTIFICATION_INFO = "info"
     xbmcgui.NOTIFICATION_ERROR = "error"
     xbmcgui.INPUT_ALPHANUM = 0
@@ -185,6 +241,10 @@ class AddonSmokeTest(unittest.TestCase):
         FakeDialog.selects = []
         FakeDialog.yesnos = []
         self.xbmc.builtins = []
+        self.xbmc.playlist.clear()
+        self.xbmc.playlist.add_calls = 0
+        self.xbmc.player.played = []
+        FakeWindow.props = {}
         self.xbmcplugin.reset()
         for path in (self.addon.SOURCES_PATH, self.addon.STATE_PATH):
             try:
@@ -290,6 +350,97 @@ class AddonSmokeTest(unittest.TestCase):
         self.addon.do_source_action("test_kaynak")
         self.assertEqual(self.core.sources_load(self.addon.SOURCES_PATH), [])
         self.assertFalse(os.path.isfile(self.addon.cache_path("test_kaynak")))
+
+
+    def xbmcplayer_props(self, key):
+        return FakeWindow.props.get(key, "")
+
+    def test_05_playlist_context_and_stream(self):
+        FakeDialog.inputs = [self.m3u_path, "Test Kaynak", "", ""]
+        self.addon.do_source_add()
+        channels = self.core.parse_m3u(SAMPLE, "test_kaynak")
+        k0, k1 = channels[0]["id"], channels[1]["id"]
+        # kaynak listesindeki URL'ler baglami tasir
+        self.xbmcplugin.reset()
+        self.addon.do_channels(src="test_kaynak")
+        items = self.xbmcplugin.state["items"]
+        self.assertEqual(len(items), 2)
+        self.assertIn("src=test_kaynak", items[0]["url"])
+        self.assertIn("mode=play", items[0]["url"])
+        # oynatma: playlist baglamla dolar, secilen kanal basa alinir
+        self.xbmcplugin.reset()
+        self.addon.do_play(k1, src="test_kaynak")
+        pl = self.xbmc.playlist
+        self.assertEqual(pl.size(), 2)
+        self.assertEqual(pl.add_calls, 2)
+        self.assertIn("mode=stream", pl[0].url)
+        self.assertIn("id=" + k1, pl[0].url)
+        self.assertIn("id=" + k0, pl[1].url)
+        self.assertEqual(self.xbmcplayer_props("berkiptv.aktif"), k1)
+        self.assertEqual(self.xbmcplayer_props("berkiptv.ad"), "Beta TV")
+        self.assertTrue(self.xbmcplugin.state["resolved"]["success"])
+        # playlist'ten gelen gecis (mode=stream): playlist'e dokunulmaz
+        self.xbmcplugin.reset()
+        self.addon.do_stream(k0)
+        self.assertEqual(pl.add_calls, 2)
+        self.assertEqual(self.xbmcplayer_props("berkiptv.aktif"), k0)
+        self.assertIn("alpha.m3u8", self.xbmcplugin.state["resolved"]["li"].path)
+        # grup bagi: URL'de grup=, oynatma o gruba sinirli
+        self.xbmcplugin.reset()
+        self.addon.do_channels(group="Spor")
+        items = self.xbmcplugin.state["items"]
+        self.assertEqual(len(items), 1)
+        self.assertIn("grup=Spor", items[0]["url"])
+        self.xbmcplugin.reset()
+        self.addon.do_play(k1, grup="Spor")
+        self.assertEqual(pl.size(), 1)
+        self.assertEqual(pl.add_calls, 3)
+        self.assertIn("id=" + k1, pl[0].url)
+        # arama bagi: URL'de q=
+        self.xbmcplugin.reset()
+        self.addon.do_channels(query="alpha")
+        items = self.xbmcplugin.state["items"]
+        self.assertEqual(len(items), 1)
+        self.assertIn("q=alpha", items[0]["url"])
+        # yeni liste secimi (tum kanallar): playlist baglamsiz yeniden dolar
+        self.xbmcplugin.reset()
+        self.addon.do_play(k0)
+        self.assertEqual(pl.size(), 2)
+        self.assertNotIn("src=test_kaynak", pl[0].url)
+        self.assertIn("id=" + k0, pl[0].url)
+
+    def test_06_zap_and_osd_playlist(self):
+        FakeDialog.inputs = [self.m3u_path, "Test Kaynak", "", ""]
+        self.addon.do_source_add()
+        channels = self.core.parse_m3u(SAMPLE, "test_kaynak")
+        k0, k1 = channels[0]["id"], channels[1]["id"]
+        self.xbmcplugin.reset()
+        self.addon.do_play(k0, src="test_kaynak")
+        pl = self.xbmc.playlist
+        self.assertEqual(pl.size(), 2)
+        self.assertEqual([c["id"] for c in self.addon.playlist_channels()], [k0, k1])
+        # aktif kanal property'sinden bulunur; next/prev startpos ile oynatilir
+        self.addon.do_zap("next")
+        self.assertEqual(self.xbmc.player.played[-1]["startpos"], 1)
+        self.assertEqual(pl.items[1].url.split("id=")[1].split("&")[0], k1)
+        self.addon.do_zap("prev")
+        self.assertEqual(self.xbmc.player.played[-1]["startpos"], 1)  # 0'dan geri -> sarmal
+        # aktif kanal k1 olunca next -> 0, prev -> 0
+        self.xbmcplugin.reset()
+        self.addon.do_stream(k1)
+        self.addon.do_zap("next")
+        self.assertEqual(self.xbmc.player.played[-1]["startpos"], 0)
+        self.addon.do_zap("prev")
+        self.assertEqual(self.xbmc.player.played[-1]["startpos"], 0)
+        # playlist_channels: playlist'teki kanallari id sirasiyla dondurur
+        orig = self.addon.all_channels
+        self.addon.all_channels = lambda force=False: (channels + [
+            {"id": "yok", "ad": "Yok", "kaynak": "baska"}], [])
+        try:
+            listed = self.addon.playlist_channels()
+            self.assertEqual([c["id"] for c in listed], [k0, k1])
+        finally:
+            self.addon.all_channels = orig
 
 
 if __name__ == "__main__":

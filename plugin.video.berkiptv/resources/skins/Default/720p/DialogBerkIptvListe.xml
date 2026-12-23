@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">50</defaultcontrol>
+	<controls>
+		<control type="image">
+			<left>170</left>
+			<top>50</top>
+			<width>940</width>
+			<height>620</height>
+			<texture>special://home/addons/plugin.video.berkiptv/resources/kanal_panel_bg.png</texture>
+		</control>
+		<control type="label">
+			<left>196</left>
+			<top>64</top>
+			<width>600</width>
+			<height>38</height>
+			<font>font13</font>
+			<textcolor>FFFFFFFF</textcolor>
+			<align>left</align>
+			<aligny>center</aligny>
+			<label>Berk IPTV &#183; Kanallar</label>
+		</control>
+		<control type="label">
+			<left>600</left>
+			<top>70</top>
+			<width>480</width>
+			<height>26</height>
+			<font>font12</font>
+			<textcolor>FFB0BEC5</textcolor>
+			<align>right</align>
+			<aligny>center</aligny>
+			<label>Yukar&#305;/A&#351;a&#287;&#305;: Gezin &#183; OK: A&#231; &#183; Geri: Kapat</label>
+		</control>
+		<control type="list" id="50">
+			<left>195</left>
+			<top>136</top>
+			<width>890</width>
+			<height>518</height>
+			<onleft>50</onleft>
+			<onright>50</onright>
+			<onup>50</onup>
+			<ondown>50</ondown>
+			<itemlayout height="76" width="890">
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>890</width>
+					<height>76</height>
+					<texture>special://home/addons/plugin.video.berkiptv/resources/kanal_row_nf.png</texture>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>8</top>
+					<width>80</width>
+					<height>60</height>
+					<texture background="true">$INFO[ListItem.Icon]</texture>
+					<aspectratio>keep</aspectratio>
+				</control>
+				<control type="label">
+					<left>110</left>
+					<top>8</top>
+					<width>760</width>
+					<height>34</height>
+					<font>font13</font>
+					<textcolor>FFFFFFFF</textcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<label>$INFO[ListItem.Label]</label>
+				</control>
+				<control type="label">
+					<left>110</left>
+					<top>42</top>
+					<width>760</width>
+					<height>26</height>
+					<font>font12</font>
+					<textcolor>FFB0BEC5</textcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<label>$INFO[ListItem.Label2]</label>
+				</control>
+			</itemlayout>
+			<focusedlayout height="76" width="890">
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>890</width>
+					<height>76</height>
+					<texture>special://home/addons/plugin.video.berkiptv/resources/kanal_row_fo.png</texture>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>8</top>
+					<width>80</width>
+					<height>60</height>
+					<texture background="true">$INFO[ListItem.Icon]</texture>
+					<aspectratio>keep</aspectratio>
+				</control>
+				<control type="label">
+					<left>110</left>
+					<top>8</top>
+					<width>760</width>
+					<height>34</height>
+					<font>font13</font>
+					<textcolor>FFFFFFFF</textcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<label>$INFO[ListItem.Label]</label>
+				</control>
+				<control type="label">
+					<left>110</left>
+					<top>42</top>
+					<width>760</width>
+					<height>26</height>
+					<font>font12</font>
+					<textcolor>FFFFFFFF</textcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<label>$INFO[ListItem.Label2]</label>
+				</control>
+			</focusedlayout>
+		</control>
+	</controls>
+</window>

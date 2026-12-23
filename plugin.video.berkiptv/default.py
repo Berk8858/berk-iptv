@@ -34,6 +34,7 @@ SOURCES_PATH = os.path.join(PROFILE, "sources.json")
 STATE_PATH = os.path.join(PROFILE, "state.json")
 CACHE_DIR = os.path.join(PROFILE, "cache")
 CACHE_TTL = 300
+PROP_WIN = 10000
 
 
 def log(msg):
@@ -272,7 +273,116 @@ def add_menu_item(label, params, icon="", folder=True):
     xbmcplugin.addDirectoryItem(HANDLE, build_url(params), li, isFolder=folder)
 
 
-def render_channels(channels, show_source=False, context_label="", favorite_ids=None):
+def context_of(src="", group="", liste="", query=""):
+    ctx = {}
+    if src:
+        ctx["src"] = src
+    if group:
+        ctx["grup"] = group
+    if liste:
+        ctx["liste"] = liste
+    if query:
+        ctx["q"] = query
+    return ctx
+
+
+def context_channels(src="", group="", liste="", query=""):
+    """Bağlama göre kanalları aynı sırayla döndürür (playlist ve OSD paneli için)."""
+    if liste in ("favori", "son"):
+        channels, errors = all_channels()
+        by_id = {ch.get("id"): ch for ch in channels if ch.get("id")}
+        state = core.state_load(STATE_PATH)
+        ids = state.get("favoriler" if liste == "favori" else "son") or []
+        return [by_id[x] for x in ids if x in by_id], errors
+    errors = []
+    if src:
+        source = next((s for s in core.sources_load(SOURCES_PATH) if s.get("id") == src), None)
+        if not source:
+            return [], []
+        try:
+            channels = load_source_channels(source)
+        except Exception as e:
+            return [], [str(e)]
+    else:
+        channels, errors = all_channels()
+    if group:
+        channels = core.filter_channels(channels, group=group)
+    if query:
+        channels = core.filter_channels(channels, query=query)
+    return channels, errors
+
+
+def stream_item_url(cid):
+    """Playlist öğesi URL'si: oynatma sırasında playlist'e/bağlama dokunmayan mod."""
+    return build_url({"mode": "stream", "id": cid})
+
+
+def fill_playlist(channels, start_id=""):
+    """Bağlam kanallarını oynatma listesine doldurur. Seçilen kanal listenin başına
+    alınır (Kodi çalan öğeyi 1. sıra kabul eder); OSD'deki sonraki/önceki kanal ve
+    zap bu sırayla ilerler."""
+    try:
+        pl = xbmc.PlayList(xbmc.PLAYLIST_VIDEO)
+        pl.clear()
+    except Exception:
+        return
+    ids = [c.get("id") or "" for c in channels if c.get("id")]
+    if not ids:
+        return
+    if start_id in ids:
+        idx = ids.index(start_id)
+        channels = channels[idx:] + channels[:idx]
+    for pos, ch in enumerate(channels):
+        cid = ch.get("id") or ""
+        if not cid:
+            continue
+        li = make_list_item(ch.get("ad") or "IPTV", ch.get("bilgi") or "",
+                            ch.get("logo") or "", playable=True)
+        try:
+            li.setInfo("video", {"title": ch.get("ad") or "IPTV", "plot": ch.get("bilgi") or ""})
+        except Exception:
+            pass
+        try:
+            pl.add(stream_item_url(cid), li, pos)
+        except Exception:
+            try:
+                pl.add(stream_item_url(cid), li)
+            except Exception as e:
+                log("playlist ekleme hatasi: %s" % e)
+
+
+def playlist_channels():
+    """Şu anki oynatma listesindeki kanalları (id sırasıyla) döndürür."""
+    ids = []
+    try:
+        pl = xbmc.PlayList(xbmc.PLAYLIST_VIDEO)
+        for i in range(pl.size()):
+            kid = core.parse_channel_id_from_url(pl[i].getPath())
+            if kid and kid not in ids:
+                ids.append(kid)
+    except Exception:
+        pass
+    if not ids:
+        return []
+    channels, errors = all_channels()
+    by_id = {c.get("id"): c for c in channels if c.get("id")}
+    return [by_id[x] for x in ids if x in by_id]
+
+
+def set_play_props(ad, bilgi, aktif=None):
+    """Spektrum paneli, OSD listesi ve zap için çalan kanal bilgisini yazar."""
+    try:
+        w = xbmcgui.Window(PROP_WIN)
+        w.setProperty("berkiptv.ad", ad or "")
+        w.setProperty("berkiptv.bilgi", bilgi or "")
+        if aktif is not None:
+            w.setProperty("berkiptv.aktif", aktif or "")
+        w.setProperty("berkiptv", "1")
+    except Exception:
+        pass
+
+
+def render_channels(channels, show_source=False, context_label="", favorite_ids=None, context=None):
     state = core.state_load(STATE_PATH)
     favs = set(favorite_ids if favorite_ids is not None else state.get("favoriler") or [])
     if not channels:
@@ -281,7 +391,6 @@ def render_channels(channels, show_source=False, context_label="", favorite_ids=
         return
     for ch in channels:
         kid = ch.get("id") or ""
-        source_id = ch.get("kaynak") or ""
         if not kid:
             continue
         ad, bilgi = channel_display(ch, show_source=show_source)
@@ -291,8 +400,11 @@ def render_channels(channels, show_source=False, context_label="", favorite_ids=
             li.setInfo("video", {"title": ad, "plot": bilgi})
         except Exception:
             pass
+        params = {"mode": "play", "id": kid}
+        if context:
+            params.update(context)
         xbmcplugin.addDirectoryItem(
-            HANDLE, build_url({"mode": "play", "id": kid, "src": source_id}), li, isFolder=False)
+            HANDLE, build_url(params), li, isFolder=False)
     try:
         xbmcplugin.setPluginCategory(HANDLE, context_label or "Berk IPTV")
     except Exception:
@@ -358,6 +470,7 @@ def do_help():
 
 def do_channels(src="", group="", liste="", query=""):
     state = core.state_load(STATE_PATH)
+    ctx = {}
     if liste in ("favori", "son"):
         channels, errors = all_channels()
         by_id = {ch.get("id"): ch for ch in channels if ch.get("id")}
@@ -371,9 +484,11 @@ def do_channels(src="", group="", liste="", query=""):
             xbmcplugin.endOfDirectory(HANDLE, succeeded=False, cacheToDisc=False)
             return
         context = "Favoriler" if liste == "favori" else "Son \u0130zlenenler"
-        render_channels(ordered, show_source=True, context_label=context)
+        render_channels(ordered, show_source=True, context_label=context,
+                        context={"liste": liste})
         return
     if src:
+        ctx = context_of(src=src)
         source = next((s for s in core.sources_load(SOURCES_PATH) if s.get("id") == src), None)
         if not source:
             ok_dialog("Kaynak bulunamad\u0131.")
@@ -398,10 +513,12 @@ def do_channels(src="", group="", liste="", query=""):
     if group:
         channels = core.filter_channels(channels, group=group)
         context = group
+        ctx["grup"] = group
     if query:
         channels = core.filter_channels(channels, query=query)
         context = "Arama: %s" % query
-    render_channels(channels, show_source=show_source, context_label=context)
+        ctx["q"] = query
+    render_channels(channels, show_source=show_source, context_label=context, context=ctx)
 
 
 def do_groups():
@@ -491,36 +608,9 @@ def do_fav_toggle(kid):
     redirect({"mode": "fav_manage"})
 
 
-def do_play(kid, src=""):
-    if not kid:
-        xbmcgui.Dialog().notification("Berk IPTV", "Ge\u00e7ersiz kanal", xbmcgui.NOTIFICATION_ERROR, 3000)
-        xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
-        return
-    sources = core.sources_load(SOURCES_PATH)
-    source = next((s for s in sources if s.get("id") == src), None) if src else None
-    channels = []
-    if source:
-        try:
-            channels = load_source_channels(source)
-        except Exception as e:
-            log("oynat kaynak hata: %s" % e)
-    if not channels:
-        channels, errors = all_channels()
-        if source is None and src:
-            source = next((s for s in sources if s.get("id") == src), None)
-    channel = next((c for c in channels if c.get("id") == kid), None)
-    if channel is None and source:
-        try:
-            channels = load_source_channels(source, force=True)
-            channel = next((c for c in channels if c.get("id") == kid), None)
-        except Exception as e:
-            log("oynat zorla yenileme hata: %s" % e)
-    if not channel:
-        xbmcgui.Dialog().notification("Berk IPTV", "Kanal bulunamad\u0131", xbmcgui.NOTIFICATION_ERROR, 3000)
-        xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
-        return
-    if source is None:
-        source = next((s for s in sources if s.get("id") == channel.get("kaynak")), {})
+def stream_channel(channel, kid):
+    """Kanalı çözüp Kodi oynatıcısına verir (liste tıklaması ve playlist geçişi)."""
+    source = next((s for s in core.sources_load(SOURCES_PATH) if s.get("id") == channel.get("kaynak")), {})
     stream_url = channel.get("url") or ""
     if not stream_url:
         xbmcgui.Dialog().notification("Berk IPTV", "Yay\u0131n adresi yok", xbmcgui.NOTIFICATION_ERROR, 3000)
@@ -566,6 +656,7 @@ def do_play(kid, src=""):
             li.setContentLookup(False)
         except Exception:
             pass
+    set_play_props(ad, bilgi, kid)
     try:
         state = core.state_load(STATE_PATH)
         core.state_recent_add(state, kid)
@@ -573,6 +664,140 @@ def do_play(kid, src=""):
     except Exception:
         pass
     xbmcplugin.setResolvedUrl(HANDLE, True, li)
+
+
+def do_play(kid, src="", grup="", liste="", q=""):
+    if not kid:
+        xbmcgui.Dialog().notification("Berk IPTV", "Ge\u00e7ersiz kanal", xbmcgui.NOTIFICATION_ERROR, 3000)
+        xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
+        return
+    channels, errors = context_channels(src=src, group=grup, liste=liste, query=q)
+    channel = next((c for c in channels if c.get("id") == kid), None)
+    if channel is None and src:
+        source = next((s for s in core.sources_load(SOURCES_PATH) if s.get("id") == src), None)
+        if source:
+            try:
+                channels = load_source_channels(source, force=True)
+                channel = next((c for c in channels if c.get("id") == kid), None)
+            except Exception as e:
+                log("oynat zorla yenileme hata: %s" % e)
+    if channel is None:
+        channels, errors = all_channels()
+        channel = next((c for c in channels if c.get("id") == kid), None)
+    if not channel:
+        xbmcgui.Dialog().notification("Berk IPTV", "Kanal bulunamad\u0131", xbmcgui.NOTIFICATION_ERROR, 3000)
+        xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
+        return
+    # Bağlam oynatma listesi (kanal geçişi ve OSD kanal listesi bu listeyi kullanır)
+    try:
+        fill_playlist(channels, kid)
+    except Exception as e:
+        log("playlist hata: %s" % e)
+    stream_channel(channel, kid)
+
+
+def do_stream(kid):
+    """Oynatma listesinden çalınan kanalı çözer; listeye/bağlama dokunmaz."""
+    if not kid:
+        xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
+        return
+    channels, errors = all_channels()
+    channel = next((c for c in channels if c.get("id") == kid), None)
+    if channel is None:
+        xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
+        return
+    stream_channel(channel, kid)
+
+
+def active_playlist_index(pl):
+    """Playlist'te çalan kanalın sırası (berkiptv.aktif property'sinden)."""
+    ids = []
+    try:
+        for i in range(pl.size()):
+            ids.append(core.parse_channel_id_from_url(pl[i].getPath()))
+    except Exception:
+        return 0, []
+    try:
+        aktif = xbmcgui.Window(PROP_WIN).getProperty("berkiptv.aktif") or ""
+    except Exception:
+        aktif = ""
+    if aktif in ids:
+        return ids.index(aktif), ids
+    try:
+        pos = int(pl.position)
+    except Exception:
+        pos = 0
+    if pos < 0 or pos >= len(ids):
+        pos = 0
+    return pos, ids
+
+
+def do_zap(direction):
+    """Oynatma sırasında önceki/sonraki kanala geçer (playlist bağlamı içinde)."""
+    try:
+        pl = xbmc.PlayList(xbmc.PLAYLIST_VIDEO)
+        n = pl.size()
+        if n < 2:
+            return
+        pos, ids = active_playlist_index(pl)
+        yeni = (pos + 1) % n if direction == "next" else (pos - 1) % n
+        try:
+            xbmc.Player().play(pl, startpos=yeni)
+        except TypeError:
+            xbmc.Player().play(pl, None, False, yeni)
+    except Exception as e:
+        log("zap hata: %s" % e)
+
+
+def do_osd_liste():
+    """Yayın sırasında logolu kanal listesi panelini açar."""
+    channels = playlist_channels()
+    if not channels:
+        notify("Oynat\u0131lan kanal listesi bulunamad\u0131")
+        return
+    state = core.state_load(STATE_PATH)
+    favs = set(state.get("favoriler") or [])
+    goster = []
+    for ch in channels:
+        ad, bilgi = channel_display(ch, show_source=True)
+        if (ch.get("id") or "") in favs:
+            ad = "\u2605 " + ad
+        goster.append({"id": ch.get("id") or "", "ad": ad, "bilgi": bilgi,
+                       "logo": ch.get("logo") or icon_path("iptv.png")})
+    pl = xbmc.PlayList(xbmc.PLAYLIST_VIDEO)
+    secili, ids = active_playlist_index(pl)
+    if secili < 0 or secili >= len(goster):
+        secili = 0
+    try:
+        import osd_liste
+        ret = osd_liste.sec(goster, secili, ADDON_PATH)
+    except Exception as e:
+        log("osd liste hata: %s" % e)
+        return
+    if ret is None or ret < 0 or ret >= len(goster) or ret == secili:
+        return
+    try:
+        try:
+            xbmc.Player().play(pl, startpos=ret)
+        except TypeError:
+            xbmc.Player().play(pl, None, False, ret)
+    except Exception as e:
+        log("osd liste oynatma hata: %s" % e)
+
+
+def do_spektrum():
+    """Yayın sırasında ağ / bant genişliği analiz panelini açar."""
+    try:
+        import analiz
+        onbellek = os.path.join(PROFILE, "analiz_cache")
+        try:
+            os.makedirs(onbellek, exist_ok=True)
+        except Exception:
+            pass
+        analiz.baslat(ADDON_PATH, zap_fn=do_zap, onbellek=onbellek)
+    except Exception as e:
+        log("spektrum hata: %s" % e)
+        notify("Spektrum paneli a\u00e7\u0131lamad\u0131")
 
 
 def _ask_input(heading, default="", hidden=False):
@@ -766,7 +991,19 @@ def main():
     elif mode == "fav_toggle":
         do_fav_toggle(get_param(params, "id", ""))
     elif mode == "play":
-        do_play(get_param(params, "id", ""), get_param(params, "src", ""))
+        do_play(get_param(params, "id", ""),
+                src=get_param(params, "src", ""),
+                grup=get_param(params, "grup", ""),
+                liste=get_param(params, "liste", ""),
+                q=get_param(params, "q", ""))
+    elif mode == "stream":
+        do_stream(get_param(params, "id", ""))
+    elif mode == "zap":
+        do_zap(get_param(params, "dir", "next"))
+    elif mode == "osd_liste":
+        do_osd_liste()
+    elif mode == "spektrum":
+        do_spektrum()
     elif mode == "source_add":
         do_source_add()
     elif mode == "source_manage":

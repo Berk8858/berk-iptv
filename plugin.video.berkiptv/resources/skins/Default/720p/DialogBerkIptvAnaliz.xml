@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<controls>
+		<control type="image">
+			<left>804</left>
+			<top>14</top>
+			<width>462</width>
+			<height>692</height>
+			<texture>special://home/addons/plugin.video.berkiptv/resources/analiz_panel_bg.png</texture>
+		</control>
+		<control type="label">
+			<left>832</left>
+			<top>34</top>
+			<width>410</width>
+			<height>24</height>
+			<font>font12</font>
+			<textcolor>FF4FC3F7</textcolor>
+			<align>left</align>
+			<aligny>center</aligny>
+			<label>BERK IPTV &#183; A&#286; ANAL&#304;Z&#304;</label>
+		</control>
+		<control type="label" id="101">
+			<left>832</left>
+			<top>62</top>
+			<width>410</width>
+			<height>34</height>
+			<font>font13</font>
+			<textcolor>FFFFFFFF</textcolor>
+			<align>left</align>
+			<aligny>center</aligny>
+			<label>IPTV</label>
+		</control>
+		<control type="label" id="102">
+			<left>832</left>
+			<top>98</top>
+			<width>410</width>
+			<height>48</height>
+			<font>font12</font>
+			<textcolor>FFB0BEC5</textcolor>
+			<align>left</align>
+			<aligny>top</aligny>
+			<label>Canl&#305; yay&#305;n</label>
+		</control>
+		<control type="label" id="106">
+			<left>832</left>
+			<top>150</top>
+			<width>410</width>
+			<height>24</height>
+			<font>font12</font>
+			<textcolor>FF90A4AE</textcolor>
+			<align>left</align>
+			<aligny>center</aligny>
+			<label>Canl&#305; ak&#305;&#351;</label>
+		</control>
+
+		<control type="label">
+			<left>832</left>
+			<top>190</top>
+			<width>410</width>
+			<height>22</height>
+			<font>font12</font>
+			<textcolor>FF90A4AE</textcolor>
+			<align>left</align>
+			<aligny>center</aligny>
+			<label>ANLIK HIZ</label>
+		</control>
+		<control type="label" id="103">
+			<left>832</left>
+			<top>212</top>
+			<width>410</width>
+			<height>40</height>
+			<font>font20</font>
+			<textcolor>FFFFFFFF</textcolor>
+			<align>left</align>
+			<aligny>center</aligny>
+			<label>0,00 Mbps</label>
+		</control>
+		<control type="label" id="104">
+			<left>832</left>
+			<top>254</top>
+			<width>410</width>
+			<height>22</height>
+			<font>font12</font>
+			<textcolor>FFB0BEC5</textcolor>
+			<align>left</align>
+			<aligny>center</aligny>
+			<label>Ortalama 0,00 &#183; Tepe 0,00 Mbps &#183; TX 0,00</label>
+		</control>
+		<control type="label" id="105">
+			<left>832</left>
+			<top>276</top>
+			<width>410</width>
+			<height>22</height>
+			<font>font12</font>
+			<textcolor>FF90A4AE</textcolor>
+			<align>left</align>
+			<aligny>center</aligny>
+			<label>Ba&#287;lant&#305;: Kablolu (eth0)</label>
+		</control>
+
+		<control type="label">
+			<left>832</left>
+			<top>314</top>
+			<width>410</width>
+			<height>22</height>
+			<font>font12</font>
+			<textcolor>FF4FC3F7</textcolor>
+			<align>left</align>
+			<aligny>center</aligny>
+			<label>BANT GEN&#304;&#350;L&#304;&#286;&#304; SPEKTRUMU</label>
+		</control>
+		<control type="image" id="500">
+			<left>832</left>
+			<top>340</top>
+			<width>410</width>
+			<height>205</height>
+			<aspectratio>stretch</aspectratio>
+			<texture>-</texture>
+		</control>
+		<control type="label" id="502">
+			<left>832</left>
+			<top>550</top>
+			<width>410</width>
+			<height>22</height>
+			<font>font12</font>
+			<textcolor>FF90A4AE</textcolor>
+			<align>left</align>
+			<aligny>center</aligny>
+			<label>Son 20 sn</label>
+		</control>
+
+		<control type="label">
+			<left>832</left>
+			<top>580</top>
+			<width>410</width>
+			<height>22</height>
+			<font>font12</font>
+			<textcolor>FF4FC3F7</textcolor>
+			<align>left</align>
+			<aligny>center</aligny>
+			<label>YAYIN B&#304;LG&#304;S&#304;</label>
+		</control>
+		<control type="label" id="108">
+			<left>832</left>
+			<top>604</top>
+			<width>410</width>
+			<height>22</height>
+			<font>font12</font>
+			<textcolor>FFFFFFFF</textcolor>
+			<align>left</align>
+			<aligny>center</aligny>
+			<label>Kanal: -</label>
+		</control>
+		<control type="label" id="109">
+			<left>832</left>
+			<top>626</top>
+			<width>410</width>
+			<height>22</height>
+			<font>font12</font>
+			<textcolor>FF90A4AE</textcolor>
+			<align>left</align>
+			<aligny>center</aligny>
+			<label>Al&#305;nan 0,0 MB</label>
+		</control>
+		<control type="label">
+			<left>832</left>
+			<top>668</top>
+			<width>410</width>
+			<height>22</height>
+			<font>font12</font>
+			<textcolor>FF90A4AE</textcolor>
+			<align>left</align>
+			<aligny>center</aligny>
+			<label>Geri: Kapat &#183; Yukar&#305;/A&#351;a&#287;&#305;: Kanal</label>
+		</control>
+	</controls>
+</window>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Berk IPTV - yayin sirasinda kisayol tuslari (istege bagli).
+  Bu dosyayi Kodi profil klasorunuzdeki userdata/keymaps/berk-iptv.xml olarak kopyalayin.
+  Kurulum ve kendi tusunuzu secme: docs/KULLANIM.md (Bolum 13).
+-->
+<keymap>
+  <FullscreenVideo>
+    <remote>
+      <!-- Yayin izlerken yukari/asagi: onceki/sonraki kanal -->
+      <up>RunPlugin(plugin://plugin.video.berkiptv/?mode=zap&amp;dir=next)</up>
+      <down>RunPlugin(plugin://plugin.video.berkiptv/?mode=zap&amp;dir=prev)</down>
+      <!-- Info / Title tusu: logolu kanal listesi -->
+      <info>RunPlugin(plugin://plugin.video.berkiptv/?mode=osd_liste)</info>
+      <title>RunPlugin(plugin://plugin.video.berkiptv/?mode=osd_liste)</title>
+      <!-- Kirmizi tus: Spektrum (ag analizi) paneli -->
+      <red>RunPlugin(plugin://plugin.video.berkiptv/?mode=spektrum)</red>
+    </remote>
+    <keyboard>
+      <!-- Klavye: yukari/asagi = kanal, i = kanal listesi, s = Spektrum -->
+      <up>RunPlugin(plugin://plugin.video.berkiptv/?mode=zap&amp;dir=next)</up>
+      <down>RunPlugin(plugin://plugin.video.berkiptv/?mode=zap&amp;dir=prev)</down>
+      <i>RunPlugin(plugin://plugin.video.berkiptv/?mode=osd_liste)</i>
+      <s>RunPlugin(plugin://plugin.video.berkiptv/?mode=spektrum)</s>
+    </keyboard>
+  </FullscreenVideo>
+</keymap>

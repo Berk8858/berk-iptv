@@ -354,3 +354,93 @@ def state_favorite_toggle(state, kid):
     fav.append(kid)
     state["favoriler"] = fav
     return True
+
+
+# ---------------------------------------------------------------------------
+# Kanal gecisi (playlist) ve Spektrum paneli yardimcilari
+# ---------------------------------------------------------------------------
+def playlist_ids_match(mevcut, beklenen):
+    """Playlist'teki kanal kimlikleri sirasi beklenen listeyle ayni mi?"""
+    return [str(x or "") for x in (mevcut or [])] == [str(x or "") for x in (beklenen or [])]
+
+
+def parse_channel_id_from_url(path):
+    """plugin://.../?mode=play&id=... adresinden kanal kimligini cikarir."""
+    try:
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(path or "").query)
+        return (q.get("id") or [""])[0]
+    except Exception:
+        return ""
+
+
+def format_sayi(deger, basamak=2):
+    """Türkçe ondalık virgüllü sayı metni (ör. 12,34)."""
+    try:
+        return ("%.*f" % (basamak, float(deger))).replace(".", ",")
+    except Exception:
+        return "0,00"
+
+
+def spektrum_png(gecmis, olcek, gen=630, yuk=315):
+    """Bant genisligi gecmisi (Mbps listesi) icin PNG baytlarini uretir (saf Python)."""
+    import struct
+    import zlib
+
+    arka = bytes((9, 16, 28))
+    izgara = bytes((20, 42, 64))
+    cizgi = bytes((40, 78, 110))
+    bar_say = 40
+    sol = 15
+    bar_g = 12
+    bosluk = 3
+    alt = 8
+    ust = 14
+    max_h = max(10, yuk - alt - ust)
+    satirlar = [bytearray(arka * gen) for _ in range(yuk)]
+    for oran in (0.25, 0.5, 0.75):
+        yy = yuk - alt - int(max_h * oran)
+        if 0 <= yy < yuk:
+            satirlar[yy][sol * 3:(gen - sol) * 3] = izgara * (gen - 2 * sol)
+    for yy in (yuk - alt, yuk - alt + 1):
+        if 0 <= yy < yuk:
+            satirlar[yy][sol * 3:(gen - sol) * 3] = cizgi * (gen - 2 * sol)
+    stops = [(0.0, (0, 160, 230)), (0.5, (0, 215, 170)),
+             (0.8, (245, 205, 70)), (1.0, (255, 100, 90))]
+    palet = []
+    for k in range(max_h + 1):
+        t = k / float(max_h) if max_h else 0.0
+        renk = stops[-1][1]
+        for j in range(len(stops) - 1):
+            a = stops[j]
+            b = stops[j + 1]
+            if a[0] <= t <= b[0]:
+                u = (t - a[0]) / (b[0] - a[0]) if b[0] > a[0] else 0.0
+                renk = tuple(int(a[1][i] + (b[1][i] - a[1][i]) * u) for i in range(3))
+                break
+        palet.append(bytes(renk) * bar_g)
+    gecmis = list(gecmis or [])[-bar_say:]
+    n = len(gecmis)
+    offset = bar_say - n
+    for i in range(bar_say):
+        x_bolge = sol + i * (bar_g + bosluk)
+        deger = gecmis[i - offset] if i >= offset else 0.0
+        if deger <= 0 or olcek <= 0:
+            continue
+        h = int(round(deger / float(olcek) * max_h))
+        h = max(2, min(max_h, h))
+        x1 = x_bolge * 3
+        x2 = (x_bolge + bar_g) * 3
+        for k in range(h):
+            yy = yuk - alt - 1 - k
+            if yy < 0:
+                break
+            satirlar[yy][x1:x2] = palet[min(max_h, k)]
+    raw = b"".join(b"\x00" + bytes(r) for r in satirlar)
+
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+
+    return (b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", gen, yuk, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw, 6))
+            + chunk(b"IEND", b""))

@@ -138,6 +138,25 @@ class CoreTest(unittest.TestCase):
                          "https://example.com/img/x.png")
         self.assertEqual(core.tr_lower("\u0130STANBUL I\u011fd\u0131r"), "istanbul \u0131\u011fd\u0131r")
 
+    def test_playlist_and_spectrum_helpers(self):
+        self.assertTrue(core.playlist_ids_match(["a", "b"], ["a", "b"]))
+        self.assertFalse(core.playlist_ids_match(["a"], ["a", "b"]))
+        self.assertFalse(core.playlist_ids_match(["a", "b"], ["b", "a"]))
+        self.assertEqual(core.parse_channel_id_from_url(
+            "plugin://plugin.video.berkiptv/?mode=play&id=abc123&src=ornek"), "abc123")
+        self.assertEqual(core.parse_channel_id_from_url("plugin://plugin.video.berkiptv/"), "")
+        self.assertEqual(core.parse_channel_id_from_url(""), "")
+        self.assertEqual(core.format_sayi(12.3456, 2), "12,35")
+        self.assertEqual(core.format_sayi(None), "0,00")
+        png = core.spektrum_png([0.0, 1.5, 4.2, 2.0], 5.0)
+        self.assertTrue(png.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertIn(b"IHDR", png[:40])
+        self.assertEqual(int.from_bytes(png[16:20], "big"), 630)
+        self.assertEqual(int.from_bytes(png[20:24], "big"), 315)
+        # bos gecmis / sifir olcekle de gecerli PNG uretir
+        png2 = core.spektrum_png([], 0)
+        self.assertTrue(png2.startswith(b"\x89PNG\r\n\x1a\n"))
+
 
 if __name__ == "__main__":
     unittest.main()

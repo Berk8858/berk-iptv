@@ -4,7 +4,7 @@ Bu kılavuz **Berk IPTV** eklentisinin Kodi 19+ (Matrix, Nexus, Omega) cihazlara
 kurulacağını ve tüm özelliklerinin nasıl kullanılacağını ekran görüntüleriyle anlatır.
 
 > **Ekran görüntüleri hakkında:** Görüntülerin tamamı **Kodi 21.3** üzerinde, tamamen kurgusal
-> bir demo kaynağıyla (`http://127.0.0.1:19000/ornek.m3u`) alınmıştır. Görünen kanal adları,
+> bir demo kaynağıyla (yerel test yayını) alınmıştır. Görünen kanal adları,
 > logolar, adresler ve "Örnek IPTV (demo)" kaynakları gerçek değildir; gerçek yayın, kullanıcı
 > adı veya şifre içermez. Görünen tema Kodi'nin kendi varsayılan temasıdır (Estuary); farklı
 > Kodi temalarında düzen değişebilir.
@@ -23,11 +23,12 @@ kurulacağını ve tüm özelliklerinin nasıl kullanılacağını ekran görün
 10. [Favoriler](#10-favoriler)
 11. [Son İzlenenler](#11-son-izlenenler)
 12. [Kaynakları Yönet](#12-kaynakları-yönet)
-13. [Görünüm ve kullanım ipuçları](#13-görünüm-ve-kullanım-ipuçları)
-14. [Sorun giderme ve SSS](#14-sorun-giderme-ve-sss)
-15. [Gizlilik ve güvenlik](#15-gizlilik-ve-güvenlik)
-16. [Yasal uyarı](#16-yasal-uyarı)
-17. [Katkı, öneri ve yeni özellik istekleri](#17-katkı-öneri-ve-yeni-özellik-istekleri)
+13. [Yayın sırasında: kanal geçişi, kanal listesi ve Spektrum](#13-yayın-sırasında-kanal-geçişi-kanal-listesi-ve-spektrum)
+14. [Görünüm ve kullanım ipuçları](#14-görünüm-ve-kullanım-ipuçları)
+15. [Sorun giderme ve SSS](#15-sorun-giderme-ve-sss)
+16. [Gizlilik ve güvenlik](#16-gizlilik-ve-güvenlik)
+17. [Yasal uyarı](#17-yasal-uyarı)
+18. [Katkı, öneri ve yeni özellik istekleri](#18-katkı-öneri-ve-yeni-özellik-istekleri)
 
 ---
 
@@ -58,13 +59,15 @@ kullanımı, HLS oynatma + header desteği, DASH (`.mpd`) desteği.
 | İşletim sistemi | Kodi'nin çalıştığı her platform: Android / Android TV, Windows, Linux, macOS, LibreELEC, CoreELEC, OSMC… |
 | İnternet | Kaynağın bulunduğu sunucuya erişim (kaynak yerel dosyaysa gerekmez). |
 | DASH (`.mpd`) yayınları | Kodi deposundan **InputStream Adaptive** eklentisi (çoğu Kodi kurulumunda hazır gelir). HLS (`.m3u8`) için ek bir şey gerekmez. |
+| Yayın içi kısayollar (kanal listesi, kanal geçişi, Spektrum) | İsteğe bağlı: `resources/keymaps/berk-iptv.xml` dosyasını `userdata/keymaps/` altına kopyalayın (bkz. [13. bölüm](#13-yayın-sırasında-kanal-geçişi-kanal-listesi-ve-spektrum)). Ek paket gerekmez. |
+| Spektrum hız ölçümü | Linux, Android ve LibreELEC/CoreELEC'te `/proc/net/dev` ile çalışır; Windows ve macOS'ta "ölçülemiyor" bilgisi verir (panel açılır, kanal bilgisi ve kanal geçişi çalışır). |
 | Disk | Yaklaşık 0,3 MB (eklenti) + kaynak başına küçük bir kanal listesi önbelleği. |
 
 ---
 
 ## 3. Kurulum (zip dosyasından)
 
-Eklenti tek bir zip dosyasıyla kurulur: `plugin.video.berkiptv-1.0.0.zip`. Bu dosyayı
+Eklenti tek bir zip dosyasıyla kurulur: `plugin.video.berkiptv-1.1.0.zip`. Bu dosyayı
 [Releases](../../releases) sayfasından indirebilirsiniz. (Geliştiriciyseniz repo kökünde
 `./build.sh` çalıştırarak `dist/` klasöründe yeniden üretebilirsiniz.)
 
@@ -81,7 +84,7 @@ yeterlidir:
 
 ### 3.2 Zip dosyasını yükleme
 
-1. `plugin.video.berkiptv-1.0.0.zip` dosyasını cihazın Kodi'nin erişebileceği bir konumuna indirin.
+1. `plugin.video.berkiptv-1.1.0.zip` dosyasını cihazın Kodi'nin erişebileceği bir konumuna indirin.
 2. Kodi ana ekranından **Eklentiler (Add-ons)** bölümüne gidin.
 3. Sol üstteki **Aç (Open)** / kutu simgesine basıp **Zip dosyasından yükle (Install from zip file)**
    seçeneğini seçin.
@@ -308,7 +311,7 @@ süre çubuğu ve oynatma kontrolleri görünür:
   olmak üzere en fazla 12 kanal).
 - Yayın açılmazsa: kanal yayını yayında olmayabilir veya kaynak adresi değişmiş olabilir.
   **Kaynakları Yönet → Kaynak → Kanalları Yenile** ile listeyi tazeleyin. Ayrıca
-  [Sorun giderme](#14-sorun-giderme-ve-sss) bölümüne bakın.
+  [Sorun giderme](#15-sorun-giderme-ve-sss) bölümüne bakın.
 
 ---
 
@@ -396,7 +399,111 @@ sunucu kapalı) son başarılı liste kullanılmaya devam eder; Kodi yeniden ba�
 
 ---
 
-## 13. Görünüm ve kullanım ipuçları
+## 13. Yayın sırasında: kanal geçişi, kanal listesi ve Spektrum
+
+Yayını durdurmadan, ekrandan ayrılmadan kanal değiştirebilir, logolu kanal listesini
+açabilir ve canlı ağ/bit hızı analizini görebilirsiniz. Bu üç özellik **isteğe bağlı bir
+`keymap` dosyası** ile kumanda/klavye tuşlarına bağlanır (Kodi eklentileri kendi başına
+kullanıcı keymap'i kuramaz).
+
+### 13.1 Keymap dosyasını kurma (bir kere)
+
+Dosya eklentinin içinde hazır: `plugin.video.berkiptv/resources/keymaps/berk-iptv.xml`.
+GitHub'dan doğrudan da indirebilirsiniz:
+`https://raw.githubusercontent.com/Berk8858/berk-iptv/main/plugin.video.berkiptv/resources/keymaps/berk-iptv.xml`
+
+Dosyayı Kodi profilinizdeki **`userdata/keymaps/berk-iptv.xml`** konumuna kopyalayın
+(`keymaps` klasörü yoksa oluşturun) ve Kodi'yi bir kez yeniden başlatın:
+
+| Cihaz | Hedef klasör |
+|---|---|
+| Android / Android TV | `Android/data/org.xbmc.kodi/files/.kodi/userdata/keymaps/` |
+| Windows | `%APPDATA%\Kodi\userdata\keymaps\` |
+| Linux | `~/.kodi/userdata/keymaps/` |
+| macOS | `~/Library/Application Support/Kodi/userdata/keymaps/` |
+| LibreELEC / CoreELEC | `/storage/.kodi/userdata/keymaps/` |
+
+Kurulu zip'in içinden de kopyalayabilirsiniz:
+`addons/plugin.video.berkiptv/resources/keymaps/berk-iptv.xml`. Profil klasörünüzü Kodi'de
+**Ayarlar → Dosya yöneticisi → Profil klasörü** ile bulabilirsiniz. Dosyayı silmek
+kısayolları kaldırır; eklentinin diğer özellikleri etkilenmez.
+
+### 13.2 Varsayılan tuşlar
+
+| İşlev | Kumanda | Klavye |
+|---|---|---|
+| Önceki / sonraki kanal | Yukarı / Aşağı | Yukarı / Aşağı |
+| Logolu kanal listesi | `Info` veya `Title` | `i` |
+| Spektrum (ağ analizi) | Kırmızı tuş | `s` |
+| Paneli kapat | Geri | Esc / Backspace |
+
+Kumandanızda bu tuşlardan biri yoksa `berk-iptv.xml` içindeki etiketi kendi kumandanıza uyan
+bir tuşla değiştirebilirsiniz (ör. kanal listesi için `<menu>` veya `<green>`, Spektrum için
+`<yellow>`). Dosyadaki yorumlar hangi satırın ne yaptığını açıklar. Değişiklikten sonra Kodi'yi
+yeniden başlatın.
+
+### 13.3 Logolu kanal listesi (OSD)
+
+Yayın sırasında `Info` / `i` tuşuna bastığınızda o an açtığınız listenin (Tüm Kanallar, bir
+grup, Favoriler, Son İzlenenler, arama sonucu veya bir kaynak) kanalları logolu bir panelde
+açılır:
+
+![Yayın sırasında kanal listesi](screenshots/19-yayinda-kanal-listesi.jpg)
+
+- Panelde kanal adı, altında bilgi satırı (`Grup · #No · Dil · Açıklama · Kaynak`) ve solda
+  kanal logosu bulunur; favori kanallar `★` ile işaretlidir.
+- Açıldığında o an oynayan kanal seçilidir; **Yukarı/Aşağı** ile gezinin, **OK** ile seçin.
+  Seçilen kanal aynı listenin bağlamında oynatılmaya başlar; **Geri** paneli kapatır.
+- Panel açıkken yayın arkada oynamaya devam eder; panel her Kodi temasının üzerinde açılır.
+- Kanal listesi, oynatma listesindeki (playlist) sırayı gösterir; yukarı/aşağı kanal geçişi
+  de aynı sırayı kullanır.
+
+### 13.4 Kanal geçişi (Yukarı / Aşağı)
+
+Yayın sırasında **Yukarı** bir sonraki, **Aşağı** bir önceki kanala geçer; listede
+sarmalıdır (son kanaldan sonra ilk kanal). Geçişler oynatma listesi üzerinden yapılır:
+kanalın yayını çözülür, **Son İzlenenler** güncellenir, açtığınız listenin bağlamı korunur
+(ör. bir gruptan açtıysanız yalnız o gruptaki kanallar arasında dönersiniz).
+
+> Not: Kodi'nin kendi OSD'sindeki "sonraki/önceki" düğmeleri eklenti oynatma listesinde
+> güvenilir çalışmaz (aynı kanalı yeniden başlatabilir). Kanal değiştirmek için `keymap`
+> tuşlarını (Yukarı/Aşağı) veya logolu kanal listesini kullanın.
+
+### 13.5 Spektrum — ağ analizi paneli
+
+Yayın sırasında kırmızı tuş (klavye `s`) sağ tarafta canlı bir analiz paneli açar; video
+solda oynamaya devam eder:
+
+![Spektrum paneli](screenshots/20-spektrum.jpg)
+
+- **Kanal bilgisi:** kanal adı ve bilgi satırı.
+- **Video bilgisi:** `720p · H264 · AAC · 2.0` gibi çözünürlük / video-ses kodekleri.
+- **Anlık hız:** son yarım saniyede alınan veri (Mbps); altında ortalama, tepe değer ve
+  gönderim hızı (TX).
+- **Bağlantı:** kablolu/kablosuz ve arayüz adı (ör. `Kablosuz (wlp2s0)`), varsa bağlantı
+  hızı ve sinyal dBm bilgisi.
+- **Bant genişliği spektrumu:** son 20 saniyenin 40 örnekli sütun grafiği ve Mbps ölçeği;
+  saniyede bir güncellenir.
+- **Yayın bilgisi:** kanal adı + video bilgisi ve bu panel açıldığından beri alınan /
+  gönderilen MB ile süre.
+- **Kumanda:** Yukarı/Aşağı önceki/sonraki kanala geçer (panel açık kalır, kanal bilgisi
+  güncellenir); **Geri** paneli kapatır, yayın devam eder.
+
+**Ölçüm nasıl yapılır?** Hızlar Linux `/proc/net/dev` dosyasındaki tüm arayüzlerin toplam
+alınan/gönderilen bayt sayacı farkından hesaplanır (Wi-Fi, Ethernet, VPN, loopback).
+Bu yüzden yayın hangi ağ arayüzünden gelirse gelsin (veya aynı cihazdaki yerel bir kaynaktan
+gelse bile) hız görünür. `Tepe` değeri HLS'in parça parça indirilmesi nedeniyle kısa süreli
+sıçramalar gösterebilir. Windows ve macOS'ta `/proc/net/dev` yoktur; panel açılır ve
+"Ölçülemiyor / Bu cihazda ağ sayaçları yok" bilgisi gösterilir, kanal bilgisi ve kanal
+değiştirme yine çalışır.
+
+**Teknik:** Panel `WindowXMLDialog` ile açılır; grafik PNG'leri `core.spektrum_png` ile saf
+Python'da üretilir, `addon_data/plugin.video.berkiptv/analiz_cache/` altında tutulur ve panel
+kapanınca silinir. `Info`/`i` kanal listesi paneli de aynı şekilde skin bağımsız çalışır.
+
+---
+
+## 14. Görünüm ve kullanım ipuçları
 
 - **Görünüm Kodi'ye aittir.** Eklenti kendi görünümünü zorlamaz; Kodi'de seçtiğiniz görünüm
   (Liste, Büyük liste, Thumbnail/kart, Media Info…) geçerlidir. Görünümü değiştirmek için ana
@@ -417,7 +524,7 @@ sunucu kapalı) son başarılı liste kullanılmaya devam eder; Kodi yeniden ba�
 
 ---
 
-## 14. Sorun giderme ve SSS
+## 15. Sorun giderme ve SSS
 
 **Ekran görüntülerindeki adresler gerçek mi?**
 Hayır. Tüm kanal adları, logolar ve `http://127.0.0.1:19000/...` adresleri yalnızca bu
@@ -479,7 +586,7 @@ Sorun sürüyorsa GitHub'da hata kaydı açın (aşağıdaki bölüm).
 
 ---
 
-## 15. Gizlilik ve güvenlik
+## 16. Gizlilik ve güvenlik
 
 - **Hiçbir veri dışarı gönderilmez.** Eklenti hesap açmaz, analitik/telemetri toplamaz,
   reklam göstermez. Yalnızca sizin eklediğiniz kaynak adreslerine ve oralardaki yayın
@@ -496,7 +603,7 @@ Sorun sürüyorsa GitHub'da hata kaydı açın (aşağıdaki bölüm).
 
 ---
 
-## 16. Yasal uyarı
+## 17. Yasal uyarı
 
 Berk IPTV yalnızca bir oynatıcıdır; hiçbir yayın içeriği barındırmaz, bulmaz veya dağıtmaz.
 Eklediğiniz kaynakların ve izlediğiniz yayınların bulunduğunuz ülkenin mevzuatına uygun
@@ -506,7 +613,7 @@ garanti verilmez.
 
 ---
 
-## 17. Katkı, öneri ve yeni özellik istekleri
+## 18. Katkı, öneri ve yeni özellik istekleri
 
 Bu proje kullanıcı geri bildirimleriyle gelişir. Katkı ve istekler için:
 

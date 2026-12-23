@@ -23,4 +23,4 @@ ZIP="dist/${ADDON_DIR}-${VERSION}.zip"
 rm -f "$ZIP"
 zip -qr "$ZIP" "$ADDON_DIR" -x "*/__pycache__/*" "*.pyc" "*.pyo"
 echo "Built: $ZIP"
-unzip -l "$ZIP" | head -30
+unzip -l "$ZIP" | sed -n '1,30p'

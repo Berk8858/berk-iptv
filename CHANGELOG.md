@@ -3,6 +3,52 @@
 Bu dosya Berk IPTV'nin sürümleri arasındaki kullanıcıya yönelik değişiklikleri listeler.
 Sürümler `addon.xml` içindeki `version` ile aynıdır.
 
+## 1.1.0 — 2026-12-23
+
+### Yeni özellikler
+
+- **Yayın sırasında logolu kanal listesi (OSD):** Kumandada `Info` / `Title`, klavyede `i`
+  tuşuyla açılan, skin bağımsız `WindowXMLDialog` paneli. Kanal logoları, `★` favori işareti,
+  seçili kanal, bilgi satırı; Yukarı/Aşağı ile gezinme, OK ile seçip oynatma, Geri ile kapatma.
+  Yayın kesilmez; panel her temanın üzerinde açılır.
+- **Yayın sırasında kanal geçişi:** Yukarı/Aşağı tuşlarıyla önceki/sonraki kanal (sarmalı).
+  Açtığınız liste bağlamı (Tüm Kanallar, grup, favori, son izlenenler, arama, kaynak) oynatma
+  listesi olarak korunur; seçilen kanal listenin başına alınır; geçişler listeye dokunmadan
+  `mode=stream` ile çözülür.
+- **Spektrum (ağ analizi) paneli:** Kumandada kırmızı tuş, klavyede `s` ile sağda açılan
+  panel: kanal adı/bilgisi, video kodu/çözünürlük/ses, anlık hız (Mbps), ortalama/tepe/TX,
+  bağlantı türü ve arayüz, 20 saniyelik bant genişliği grafiği (saf Python PNG), alınan/
+  gönderilen MB ve süre. Yukarı/Aşağı ile kanal değiştirilir, Geri ile kapatılır; video
+  arkada oynamaya devam eder. Hız `/proc/net/dev` toplamından ölçülür (Linux, Android,
+  LibreELEC/CoreELEC); Windows/macOS'ta "ölçülemiyor" bilgisi verilir, kanal bilgisi ve
+  kanal değiştirme yine çalışır.
+- **İsteğe bağlı keymap dosyası:** `resources/keymaps/berk-iptv.xml` (kullanıcı
+  `userdata/keymaps/` altına kopyalar). Kılavuzda platform yolları, tuş tablosu ve kendi
+  tuşunu seçme anlatılır. Varsayılanlar: kumanda Yukarı/Aşağı = kanal, Info/Title = kanal
+  listesi, Kırmızı = Spektrum; klavye Yukarı/Aşağı = kanal, `i` = kanal listesi, `s` = Spektrum.
+- Yeni saf yardımcılar: `core.spektrum_png`, `core.format_sayi`,
+  `core.parse_channel_id_from_url`, `core.playlist_ids_match`.
+
+### Arayüz ve düzeltmeler
+
+- Kodi 21'de `setResolvedUrl` sonrası oynatma listesi bağlamı için `mode=stream` modeli
+  (WeTek'teki yaklaşımın Kodi 19+ uyarlaması): liste öğeleri tıklanınca bağlam listesi
+  doldurulur, kanal geçişleri listeden çözülür. `Player.play(playlist, startpos=...)` ile
+  zap/panel seçimi çalışır.
+- Panel XML'leri `resources/skins/Default/720p/` altında, görseller `resources/` içinde;
+  renkler hex, fontlar `font12`/`font13`/`font20` — tüm Kodi temalarında okunur.
+- Kanal listesi paneli ve Spektrum paneli `WindowXMLDialog` ile açılır; ekran görüntüleri
+  Kodi 21.3'te gerçek oynatma sırasında alındı.
+
+### Dokümantasyon ve test
+
+- **2 yeni ekran görüntüsü (toplam 20):** `19-yayinda-kanal-listesi.jpg`,
+  `20-spektrum.jpg`.
+- `docs/KULLANIM.md`: yeni **13. bölüm** (kanal geçişi, kanal listesi, Spektrum, keymap
+  kurulumu ve tuş tablosu, platform notları); README galerisi/özellikleri/İngilizce özet.
+- Otomatik testler: **15** test (playlist/stream bağlamı, zap, `mode=stream`, Spektrum PNG,
+  sayı biçimi, URL'den kanal kimliği).
+
 ## 1.0.0 — 2026-12-23
 
 İlk herkese açık sürüm (Kodi 19+, Python 3, GPL-2.0-or-later).

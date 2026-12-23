@@ -10,7 +10,7 @@ cihazınızda kalır.
 ![Berk IPTV ana menü](docs/screenshots/03-ana-menu.jpg)
 
 - **Kurulum ve kullanım kılavuzu (ekran görüntülü, ayrıntılı):** [`docs/KULLANIM.md`](docs/KULLANIM.md)
-- **İndirilebilir paket:** [Releases](../../releases) sayfasındaki `plugin.video.berkiptv-1.0.0.zip`
+- **İndirilebilir paket:** [Releases](../../releases) sayfasındaki `plugin.video.berkiptv-1.1.0.zip`
   (geliştirici paketi `./build.sh` ile de oluşturabilir)
 - **Lisans:** GPL-2.0-or-later (`LICENSE.txt`)
 
@@ -34,6 +34,15 @@ cihazınızda kalır.
 - **Son izlenenler:** son 12 kanal; listede izlendi/ilerleme işaretleri.
 - **Oynatma:** HLS (`.m3u8`/`.m3u`) doğrudan Kodi oynatıcıda; header (`User-Agent`, `Referer`,
   Basic Auth) desteği. DASH (`.mpd`) için InputStream Adaptive (Kodi deposundan) önerilir.
+- **Yayın sırasında kanal listesi (OSD):** İsteğe bağlı `keymap` ile kumandada `Info`/`Title`
+  (klavyede `i`) tuşu, o an açtığınız listenin logolu kanal panelini açar; OK ile kanal
+  değiştirilir, yayın kesilmez. Panel her Kodi temasının üzerinde açılır.
+- **Yayın sırasında kanal geçişi:** `keymap` ile Yukarı/Aşağı önceki/sonraki kanal (sarmalı);
+  açtığınız liste bağlamı (Tüm Kanallar, grup, favori, arama, kaynak) korunur.
+- **Spektrum (ağ analizi):** `keymap` ile kumandada kırmızı tuş (klavyede `s`): sağ panelde
+  canlı video arkasında anlık hız (Mbps), ortalama/tepe/TX, bağlantı türü, video bilgisi ve
+  20 saniyelik bant genişliği grafiği. Linux/Android/LibreELEC'te ölçer; Windows/macOS'ta
+  "ölçülemiyor" bilgisi verir.
 - **Önbellek:** 5 dakikalık yerel kanal listesi önbelleği; kaynak geçici olarak kapalıysa
   eski önbellek kullanılır (Kodi yeniden başlayana kadar).
 - **Türkçe arayüz**, Kodi'nin kendi görünümünü kullanır (liste/kart/skin fark etmez),
@@ -43,9 +52,8 @@ cihazınızda kalır.
 
 ## Ekran Görüntüleri
 
-Tamamı **Kodi 21.3** üzerinde, tamamen kurgusal bir demo kaynağıyla alınmıştır
-(`http://127.0.0.1:19000/ornek.m3u`). Gerçek kanal, gerçek yayın adresi, kullanıcı adı veya
-şifre içermez.
+Tamamı **Kodi 21.3** üzerinde, tamamen kurgusal bir demo kaynağıyla (yerel test yayını)
+alınmıştır. Gerçek kanal, gerçek yayın adresi, kullanıcı adı veya şifre içermez.
 
 | | |
 |---|---|
@@ -58,6 +66,7 @@ Tamamı **Kodi 21.3** üzerinde, tamamen kurgusal bir demo kaynağıyla alınmı
 | **Favorileri Yönet** — OK ile favori ekle/çıkar<br>![Favorileri Yönet](docs/screenshots/13-favorileri-yonet.jpg) | **Favoriler** — yalnız favori kanallar, `★` ile<br>![Favoriler](docs/screenshots/14-favoriler.jpg) |
 | **Son İzlenenler** — son 12 kanal, en yeni başta<br>![Son İzlenenler](docs/screenshots/15-son-izlenenler.jpg) | **Kaynakları Yönet** — toplu yenileme ve kaynaklar<br>![Kaynakları Yönet](docs/screenshots/16-kaynaklari-yonet.jpg) |
 | **Kaynak işlemleri** — Yenile / Düzenle / Sil / Vazgeç<br>![Kaynak işlemleri](docs/screenshots/17-kaynak-aksiyon.jpg) | **Silme onayı** — yanlışlıkla silmeye karşı onay sorusu<br>![Silme onayı](docs/screenshots/18-kaynak-silme-onayi.jpg) |
+| **Yayın sırasında kanal listesi** — `Info`/`i` tuşuyla açılan logolu panel (arka planda yayın sürer)<br>![Yayında kanal listesi](docs/screenshots/19-yayinda-kanal-listesi.jpg) | **Spektrum (ağ analizi)** — canlı hız, ortalama/tepe, bağlantı ve 20 sn bant genişliği grafiği<br>![Spektrum](docs/screenshots/20-spektrum.jpg) |
 
 ---
 
@@ -69,13 +78,19 @@ Tamamı **Kodi 21.3** üzerinde, tamamen kurgusal bir demo kaynağıyla alınmı
 1. **Unknown sources / Bilinmeyen kaynakları** açın:
    Kodi → **Ayarlar → Eklentiler → Bilinmeyen kaynaklar** (Kodi 19'da
    **Ayarlar → Sistem → Eklentiler → Bilinmeyen kaynaklar**) ve onay uyarısını kabul edin.
-2. `plugin.video.berkiptv-1.0.0.zip` dosyasını indirin (Releases sayfasından veya repo
+2. `plugin.video.berkiptv-1.1.0.zip` dosyasını indirin (Releases sayfasından veya repo
    kökünde `./build.sh` çalıştırıp `dist/` klasöründen).
 3. Kodi ana ekranı → **Eklentiler (Add-ons) → Zip dosyasından yükle (Install from zip file)**
    → zip dosyasını seçin. Sağ üstte "Berk IPTV eklentisi kuruldu" bildirimi çıkar.
 4. **Eklentiler → Video eklentileri → Berk IPTV** yolundan açın (Kodi ana ekranında
    **Videolar → Eklentiler → Berk IPTV** olarak da görünür).
 5. **Yeni Kaynak Ekle** kartına girip M3U/M3U8 adresinizi girin. Hepsi bu!
+
+> **İsteğe bağlı:** Yayın izlerken logolu kanal listesi, Yukarı/Aşağı ile kanal geçişi ve
+> Spektrum paneli için `keymap` dosyasını kopyalayın:
+> `plugin.video.berkiptv/resources/keymaps/berk-iptv.xml` → Kodi profilinizdeki
+> `userdata/keymaps/berk-iptv.xml`. Platform yolları, tuşlar ve kendi tuşunuzu seçme:
+> [`docs/KULLANIM.md`](docs/KULLANIM.md) → **13. bölüm**.
 
 **Cihaza göre kısa notlar**
 
@@ -104,6 +119,9 @@ Ayrıntılı anlatım, her ekranın açıklaması, sorun giderme ve SSS için:
 4. **Favorileri Yönet** ekranında kanalın üzerine gelip **OK** ile favoriye ekleyin/çıkarın;
    **Favoriler** ve **Son İzlenenler** kartlarından hızlıca ulaşın.
 5. **Kaynakları Yönet** ekranından kaynağı yenileyin, düzenleyin veya silin (silme onaylıdır).
+6. **Yayın sırasında** (`keymap` kuruluysa): Yukarı/Aşağı = önceki/sonraki kanal; `Info`/`Title`
+   (klavye `i`) = logolu kanal listesi; kırmızı tuş (klavye `s`) = Spektrum (ağ analizi). Geri
+   tuşu paneli kapatır.
 
 İlk 5 dakikada yapılan kaynak güncellemeleri önbellekten okunur; anında tazelemek için
 **Kaynakları Yönet → Tüm Kaynakları Yenile** veya kaynak menüsünden **Kanalları Yenile**.
@@ -121,10 +139,12 @@ Repo içinde kurgusal, çalışmayan adreslerden oluşan küçük bir format ör
 - **Geliştirme/test ortamı:** Bu sürüm **Kodi 21.3 (Linux, Flatpak)** üzerinde gerçek arayüzle
   uçtan uca test edilmiştir: kaynak ekleme (protokolsüz adres dahil), kanal/grup listeleri,
   arama, HLS oynatma, favori ekleme, son izlenenler, kaynak düzenleme/silme, tüm yönlendirme ve
-  Geri tuşu davranışları, ekran görüntüleri.
-- Otomatik testler: `python3 -m unittest discover -s tests -v` (12 test) — M3U ayrıştırma,
-  gruplar/filtreler, header/Basic Auth, favori/son durumu, kaynak doğrulama, Kodi API
-  taklitleriyle addon akışı. CI: `.github/workflows/tests.yml`.
+  Geri tuşu davranışları, yayın sırasında kanal listesi paneli, kanal geçişi, Spektrum paneli,
+  `keymap` kısayolları ve ekran görüntüleri (20 adet).
+- Otomatik testler: `python3 -m unittest discover -s tests -v` (**15 test**) — M3U ayrıştırma,
+  gruplar/filtreler, header/Basic Auth, favori/son durumu, kaynak doğrulama, playlist/stream
+  bağlamı, zap, Spektrum PNG üretimi, Kodi API taklitleriyle addon akışı. CI:
+  `.github/workflows/tests.yml`.
 - Kodi 19/20 ve farklı işletim sistemleri/skinler için API uyumludur; ancak her cihazda ayrı
   ayrı denenmemiştir. Farklı bir sürüm veya cihazda deneyip sonucu bildirirseniz (çalıştı /
   çalışmadı + Kodi sürümü + cihaz) README'deki uyumluluk notunu güncelleriz.
@@ -174,17 +194,22 @@ Proje yapısı:
 ```
 plugin.video.berkiptv/
   addon.xml            Kodi tanımı (xbmc.python 3.0.0, GPL-2.0-or-later)
-  default.py           Kodi arayüzü, akış ve oynatma
-  core.py              saf Python yardımcılar (M3U ayrıştırma, durum, header)
+  default.py           Kodi arayüzü, bağlam/playlist/stream, arayüz akışı
+  osd_liste.py         yayın sırasında logolu kanal listesi paneli (WindowXMLDialog)
+  analiz.py            Spektrum / ağ analizi paneli (video + canlı grafik)
+  core.py              saf Python yardımcılar (M3U ayrıştırma, durum, header, PNG)
   resources/icons/     eklenti ikonları (16:9 PNG)
+  resources/skins/Default/720p/  panel XML'leri (DialogBerkIptvListe, DialogBerkIptvAnaliz)
+  resources/keymaps/berk-iptv.xml  isteğe bağlı yayın içi kısayol tuşları
+  resources/*.png      panel / satır görselleri
   icon.png / fanart.jpg
 docs/
-  KULLANIM.md          Türkçe kurulum ve kullanım kılavuzu
-  screenshots/         18 ekran görüntüsü (Kodi 21.3)
+  KULLANIM.md          Türkçe kurulum ve kullanım kılavuzu (13. bölüm: yayın içi özellikler)
+  screenshots/         20 ekran görüntüsü (Kodi 21.3)
   ornek.m3u            kurgusal format örneği
 tests/
-  test_core.py         ayrıştırma, header, durum, kaynak doğrulama
-  test_addon_smoke.py  Kodi taklitleriyle arayüz akışı
+  test_core.py         ayrıştırma, header, durum, kaynak doğrulama, Spektrum PNG
+  test_addon_smoke.py  Kodi taklitleriyle arayüz, playlist/zap akışı
 ```
 
 ---
@@ -225,11 +250,16 @@ varlığı içermez.
 M3U/M3U8 playlists that you add yourself (HTTP/HTTPS or local file, optional Basic Auth),
 with channel logos, groups, search, favorites, recently watched channels, source management,
 5-minute cache with stale fallback, and HLS playback with headers (DASH via InputStream
-Adaptive). It bundles **no channels, streams, playlists or credentials** and uses **no
-telemetry**. Only use sources you are legally allowed to access.
+Adaptive). An optional `keymap` adds an in-player channel list and zapping (Up/Down), plus a
+**Spectrum** bandwidth panel (live rate, average/peak, 20 s graph; `/proc/net/dev` on
+Linux/Android/LibreELEC, shows "not measurable" on Windows/macOS). It bundles **no channels,
+streams, playlists or credentials** and uses **no telemetry**. Only use sources you are
+legally allowed to access.
 
 **Install:** enable *Unknown sources* in Kodi settings → **Add-ons → Install from zip file**
-→ select `plugin.video.berkiptv-1.0.0.zip` → open **Add-ons → Video add-ons → Berk IPTV**.
+→ select `plugin.video.berkiptv-1.1.0.zip` → open **Add-ons → Video add-ons → Berk IPTV**.
+Optional in-player shortcuts: copy `plugin.video.berkiptv/resources/keymaps/berk-iptv.xml`
+to `userdata/keymaps/`.
 
 **Screenshots / guide:** see the gallery above and [`docs/KULLANIM.md`](docs/KULLANIM.md)
 (Turkish, with screenshots). **Contributions / feature requests:** open an issue using the

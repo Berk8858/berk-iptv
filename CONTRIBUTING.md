@@ -23,7 +23,7 @@ lisanslıdır ve kullanıcı geri bildirimleriyle gelişir. Küçük büyük her
 1. GitHub **Issues → New issue → Hata bildirimi** şablonunu doldurun.
 2. Kodi sürümünü, cihazı/işletim sistemini, sorunu adım adım ve beklenen davranışı yazın.
 3. Mümkünse Kodi log dosyasından `[BerkIPTV]` ve hata satırlarını ekleyin
-   ([KULLANIM.md](docs/KULLANIM.md) §14'te log yolları yazılıdır). Logu paylaşmadan önce
+   ([KULLANIM.md](docs/KULLANIM.md) §15'te log yolları yazılıdır). Logu paylaşmadan önce
    kişisel bilgileri maskeleyin.
 
 ## Yeni özellik / ilave isteği
@@ -47,8 +47,16 @@ Yapı:
 
 - `plugin.video.berkiptv/core.py` — Kodi'den bağımsız saf yardımcılar (M3U ayrıştırma,
   filtreler, durum/kaynak dosyaları, header/URL yardımcıları). **Kodi API'si kullanmaz.**
-- `plugin.video.berkiptv/default.py` — Kodi arayüzü, ağ/önbellek, oynatma. Kodi API'sini
-  yalnızca burada kullanın (`xbmc`, `xbmcgui`, `xbmcplugin`, `xbmcvfs`, `xbmcaddon`).
+- `plugin.video.berkiptv/default.py` — Kodi arayüzü, ağ/önbellek, oynatma, bağlam/playlist/stream.
+  Kodi API'sini yalnızca burada ve panel modüllerinde kullanın (`xbmc`, `xbmcgui`, `xbmcplugin`,
+  `xbmcvfs`, `xbmcaddon`).
+- `plugin.video.berkiptv/osd_liste.py` — yayın sırasında logolu kanal listesi paneli
+  (`WindowXMLDialog` + `resources/skins/Default/720p/DialogBerkIptvListe.xml`).
+- `plugin.video.berkiptv/analiz.py` — Spektrum / ağ analizi paneli
+  (`WindowXMLDialog` + `resources/skins/Default/720p/DialogBerkIptvAnaliz.xml`); grafik
+  PNG'sini `core.spektrum_png` üretir.
+- `plugin.video.berkiptv/resources/keymaps/berk-iptv.xml` — isteğe bağlı yayın içi kısayol
+  tuşları (kullanıcı `userdata/keymaps/` altına kopyalar; eklenti kendi kuramaz).
 - `tests/test_core.py` — saf fonksiyon testleri (`unittest`).
 - `tests/test_addon_smoke.py` — Kodi API taklitleriyle arayüz akışı ve menü testleri.
 - `docs/` — kullanım kılavuzu, ekran görüntüleri, örnek M3U.
@@ -67,6 +75,12 @@ Yapı:
   `urllib2`, `xbmc.LOGNOTICE`) kullanılmaz.
 - Yeni bir davranış ekliyorsanız testini de ekleyin. Testlerde ağa çıkılmaz; gerçek M3U
   veya şifre kullanılmaz.
+- Panel XML'lerinde renkleri hex (`FFFFFFFF` gibi) ve yaygın font adlarını (`font12`,
+  `font13`, `font20`) kullanın; `special://home/addons/plugin.video.berkiptv/...` yolları zip
+  kurulumuyla uyumludur. Panel görselleri eklenti içinde (`resources/`) durur, skin'e bağımlı
+  olmamalıdır.
+- Keymap değişikliklerinde kullanıcı dosyayı kendisi kopyalar; eklenti keymap'i zorla
+  yükleyemez. Varsayılan tuşlar `docs/KULLANIM.md` 13. bölümde belgelidir.
 - Kodi API'sinde olmayan/yeni sürümlere ait yöntemleri `try/except` ile geriye dönük uyumlu
   kullanın.
 - Kullanıcıya gösterilen hata mesajları Türkçe ve anlaşılır olmalı; loglarda kaynak
